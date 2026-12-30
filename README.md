@@ -1,22 +1,17 @@
 # AI Movie Recommendation System
 
-Suggests movies based on [preferences / ratings / genre].
-
-## Features
-- [Feature 1]
-- [Feature 2]
+Describe what you want to watch and get three movie suggestions with an AI-generated answer.
 
 ## Built with
-Python, [libraries]
+Python, Ollama (nomic-embed-text), OpenAI Python library, NumPy
 
 ## How to run
-    git clone https://github.com/farhana0709/AI-MOVIE-RECOMMENDATION-SYSTEM.git
-    cd AI-MOVIE-RECOMMENDATION-SYSTEM
-    pip install -r requirements.txt
-    python [main file name].py
+1. Install Ollama, then run `ollama pull nomic-embed-text`
+2. `pip install openai python-dotenv numpy`
+3. Create a `.env` file with `BASE_URL`, `API_KEY` and `MODEL`
+4. `python app.py`
 
-## Contributing
-Issues and pull requests are welcome.
+Type `quit` to exit.
 
 ## License
 MIT
