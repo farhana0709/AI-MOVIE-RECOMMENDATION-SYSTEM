@@ -1,0 +1,1138 @@
+(() => {
+  const WATCHLIST_KEY = "cinemind_watchlist_v1";
+  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const isTouchDevice = window.matchMedia("(hover: none), (pointer: coarse)").matches;
+
+  const state = {
+    featured: [],
+    heroCenterIndex: 3,
+    heroBgLayer: "A",
+    heroVisible: true,
+    hoveredHeroIndex: null,
+    catalog: [],
+    watchlist: loadWatchlist(),
+    activeMood: null,
+    catalogGenre: "all",
+    catalogLanguage: "all",
+    catalogQuery: "",
+    activeModalMovie: null,
+    loadingStepTimer: null,
+    // 3D hero cursor spring state
+    targetNX: 0,
+    targetNY: 0,
+    currNX: 0,
+    currNY: 0,
+    velNX: 0,
+    velNY: 0,
+    rafId: null,
+  };
+
+  const el = {
+    siteHeader: document.getElementById("siteHeader"),
+    mobileMenuBtn: document.getElementById("mobileMenuBtn"),
+    mobileNav: document.getElementById("mobileNav"),
+    navWatchlistCount: document.getElementById("navWatchlistCount"),
+    omdbStatusPill: document.getElementById("omdbStatusPill"),
+    ollamaStatusPill: document.getElementById("ollamaStatusPill"),
+    omdbNotice: document.getElementById("omdbNotice"),
+    omdbNoticeText: document.getElementById("omdbNoticeText"),
+
+    hero: document.getElementById("hero"),
+    heroBgA: document.getElementById("heroBgA"),
+    heroBgB: document.getElementById("heroBgB"),
+    heroAmbient: document.getElementById("heroAmbient"),
+    heroStage: document.getElementById("heroStage"),
+    heroFan: document.getElementById("heroFan"),
+    heroActiveTitle: document.getElementById("heroActiveTitle"),
+    heroActiveSub: document.getElementById("heroActiveSub"),
+    heroPrevBtn: document.getElementById("heroPrevBtn"),
+    heroNextBtn: document.getElementById("heroNextBtn"),
+
+    aiSearchForm: document.getElementById("aiSearchForm"),
+    aiQueryInput: document.getElementById("aiQueryInput"),
+    favoriteMovieInput: document.getElementById("favoriteMovieInput"),
+    catalogMovieTitles: document.getElementById("catalogMovieTitles"),
+    aiGenreSelect: document.getElementById("aiGenreSelect"),
+    aiLanguageSelect: document.getElementById("aiLanguageSelect"),
+    searchSubmitBtn: document.getElementById("searchSubmitBtn"),
+
+    resultsSection: document.getElementById("recommendations"),
+    loadingPanel: document.getElementById("loadingPanel"),
+    loadingStepText: document.getElementById("loadingStepText"),
+    errorPanel: document.getElementById("errorPanel"),
+    errorTitle: document.getElementById("errorTitle"),
+    errorMessage: document.getElementById("errorMessage"),
+    errorHint: document.getElementById("errorHint"),
+    resultsContent: document.getElementById("resultsContent"),
+    resultsQueryLabel: document.getElementById("resultsQueryLabel"),
+    modelTag: document.getElementById("modelTag"),
+    aiSummaryText: document.getElementById("aiSummaryText"),
+    recommendationsGrid: document.getElementById("recommendationsGrid"),
+
+    moodGrid: document.getElementById("moodGrid"),
+    clearMoodBtn: document.getElementById("clearMoodBtn"),
+
+    catalogGenreChips: document.getElementById("catalogGenreChips"),
+    catalogLanguageSelect: document.getElementById("catalogLanguageSelect"),
+    catalogSearchInput: document.getElementById("catalogSearchInput"),
+    catalogGrid: document.getElementById("catalogGrid"),
+    catalogCounter: document.getElementById("catalogCounter"),
+
+    tamilGrid: document.getElementById("tamilGrid"),
+    hollywoodGrid: document.getElementById("hollywoodGrid"),
+    archiveGrid: document.getElementById("archiveGrid"),
+
+    watchlistGrid: document.getElementById("watchlistGrid"),
+    clearWatchlistBtn: document.getElementById("clearWatchlistBtn"),
+
+    movieModal: document.getElementById("movieModal"),
+    modalSurface: document.getElementById("modalSurface"),
+    modalBgPoster: document.getElementById("modalBgPoster"),
+    closeModalBtn: document.getElementById("closeModalBtn"),
+    modalPosterCol: document.getElementById("modalPosterCol"),
+    modalMetaRow: document.getElementById("modalMetaRow"),
+    modalTitle: document.getElementById("modalTitle"),
+    modalCredits: document.getElementById("modalCredits"),
+    modalDescription: document.getElementById("modalDescription"),
+    modalAiBox: document.getElementById("modalAiBox"),
+    modalAiText: document.getElementById("modalAiText"),
+    modalSimilarBtn: document.getElementById("modalSimilarBtn"),
+    modalWatchlistBtn: document.getElementById("modalWatchlistBtn"),
+    modalSimilarBlock: document.getElementById("modalSimilarBlock"),
+    modalSimilarStrip: document.getElementById("modalSimilarStrip"),
+
+    toast: document.getElementById("toast"),
+  };
+
+  function esc(val) {
+    const d = document.createElement("div");
+    d.textContent = val == null ? "" : String(val);
+    return d.innerHTML;
+  }
+
+  function loadWatchlist() {
+    try {
+      const raw = localStorage.getItem(WATCHLIST_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveWatchlist() {
+    localStorage.setItem(WATCHLIST_KEY, JSON.stringify(state.watchlist));
+    renderWatchlistSection();
+    syncWatchlistButtons();
+  }
+
+  function isInWatchlist(title) {
+    return state.watchlist.some((m) => m.title.toLowerCase() === (title || "").toLowerCase());
+  }
+
+  function toggleWatchlist(movie) {
+    const idx = state.watchlist.findIndex((m) => m.title.toLowerCase() === movie.title.toLowerCase());
+    if (idx >= 0) {
+      state.watchlist.splice(idx, 1);
+      showToast(`Removed "${movie.title}" from Watchlist`);
+    } else {
+      state.watchlist.unshift({
+        title: movie.title,
+        genre: movie.genre || "movie",
+        year: movie.year || "",
+        rating: movie.rating || null,
+        language: movie.language || "",
+        director: movie.director || "",
+        actors: movie.actors || "",
+        runtime: movie.runtime || "",
+        plot: movie.plot || movie.description || "",
+        poster_url: movie.poster_url || null,
+        ai_explanation: movie.ai_explanation || "",
+      });
+      showToast(`Added "${movie.title}" to Watchlist`);
+    }
+    saveWatchlist();
+  }
+
+  function syncWatchlistButtons() {
+    el.navWatchlistCount.textContent = String(state.watchlist.length);
+    document.querySelectorAll("[data-wl-title]").forEach((btn) => {
+      const title = btn.getAttribute("data-wl-title");
+      const saved = isInWatchlist(title);
+      btn.classList.toggle("saved", saved);
+      btn.textContent = saved ? "✓ Saved" : "+ Watchlist";
+    });
+    if (state.activeModalMovie) {
+      const saved = isInWatchlist(state.activeModalMovie.title);
+      el.modalWatchlistBtn.textContent = saved ? "✓ In Watchlist" : "+ Add to Watchlist";
+    }
+  }
+
+  function showToast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.remove("hidden");
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => el.toast.classList.add("hidden"), 2600);
+  }
+
+  function fallbackArtHtml(movie) {
+    return `
+      <div class="poster-fallback-art">
+        <span class="fallback-tag">${esc(movie.genre || "Cinema")}</span>
+        <span class="fallback-name">${esc(movie.title)}</span>
+        <span class="fallback-year">${esc(movie.year || movie.language || "")}</span>
+      </div>
+    `;
+  }
+
+  function posterMediaHtml(movie, eager = false) {
+    if (movie.poster_url) {
+      return `
+        <div class="poster-media">
+          <div class="poster-shimmer"></div>
+          <img
+            class="poster-img"
+            src="${esc(movie.poster_url)}"
+            alt="${esc(movie.title)} movie poster"
+            loading="${eager ? "eager" : "lazy"}"
+            decoding="async"
+          />
+        </div>
+      `;
+    }
+    return `<div class="poster-media">${fallbackArtHtml(movie)}</div>`;
+  }
+
+  function wirePosterImage(root, movie) {
+    const img = root.querySelector("img.poster-img");
+    if (!img) return;
+    if (img.complete && img.naturalWidth > 0) {
+      img.classList.add("is-loaded");
+    } else {
+      img.addEventListener("load", () => img.classList.add("is-loaded"), { once: true });
+      img.addEventListener(
+        "error",
+        () => {
+          const media = img.parentElement;
+          img.remove();
+          if (media && !media.querySelector(".poster-fallback-art")) {
+            media.insertAdjacentHTML("beforeend", fallbackArtHtml(movie));
+          }
+        },
+        { once: true }
+      );
+    }
+  }
+
+  function attachCardTiltAndGlare(targetEl) {
+    if (isTouchDevice || prefersReducedMotion) return;
+    targetEl.addEventListener("pointermove", (e) => {
+      const rect = targetEl.getBoundingClientRect();
+      const px = (e.clientX - rect.left) / rect.width;
+      const py = (e.clientY - rect.top) / rect.height;
+      targetEl.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
+      targetEl.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
+      const rx = (0.5 - py) * 14;
+      const ry = (px - 0.5) * 16;
+      targetEl.style.transform = `translateY(-14px) scale(1.08) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+    });
+    targetEl.addEventListener("pointerleave", () => {
+      targetEl.style.transform = "";
+    });
+  }
+
+  function createMovieCard(movie, options = {}) {
+    const { showMatch = false, showAiWhy = false } = options;
+    const saved = isInWatchlist(movie.title);
+    const metaLine = [movie.year, movie.genre, movie.language].filter(Boolean).join(" · ");
+
+    const card = document.createElement("article");
+    card.className = "movie-card";
+
+    card.innerHTML = `
+      <div class="movie-card-poster-wrap" tabindex="0" role="button" aria-label="View details for ${esc(movie.title)}">
+        ${posterMediaHtml(movie, false)}
+        ${movie.rating ? `<span class="card-rating-pill">★ ${esc(movie.rating)}</span>` : ""}
+        ${showMatch && movie.match_percent ? `<span class="card-match-pill">${movie.match_percent}% match</span>` : ""}
+        <div class="poster-glare"></div>
+        <div class="poster-hover-card-overlay">
+          <div class="hover-title">${esc(movie.title)}</div>
+          <div class="hover-meta">${esc(metaLine)}</div>
+          <div class="hover-actions">
+            <button type="button" class="hover-btn js-view-btn">Details</button>
+            <button type="button" class="hover-btn ${saved ? "saved" : ""} js-wl-btn" data-wl-title="${esc(movie.title)}">
+              ${saved ? "✓ Saved" : "+ Watchlist"}
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="card-body">
+        <h3 class="card-title">${esc(movie.title)}</h3>
+        <p class="card-meta">${esc(metaLine)}</p>
+        ${showAiWhy && movie.ai_explanation ? `<p class="card-ai-why">${esc(movie.ai_explanation)}</p>` : ""}
+      </div>
+    `;
+
+    const posterWrap = card.querySelector(".movie-card-poster-wrap");
+    wirePosterImage(posterWrap, movie);
+    if (!isTouchDevice && !prefersReducedMotion) {
+      posterWrap.addEventListener("pointermove", (e) => {
+        const rect = posterWrap.getBoundingClientRect();
+        const px = ((e.clientX - rect.left) / rect.width) * 100;
+        const py = ((e.clientY - rect.top) / rect.height) * 100;
+        posterWrap.style.setProperty("--mx", `${px.toFixed(1)}%`);
+        posterWrap.style.setProperty("--my", `${py.toFixed(1)}%`);
+      });
+    }
+
+    const openFromCard = () => openMovieModal(movie, posterWrap);
+    posterWrap.addEventListener("click", (e) => {
+      if (e.target.closest(".js-wl-btn")) return;
+      openFromCard();
+    });
+    posterWrap.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openFromCard();
+      }
+    });
+    card.querySelector(".card-title").addEventListener("click", openFromCard);
+    card.querySelector(".js-view-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      openFromCard();
+    });
+    card.querySelector(".js-wl-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleWatchlist(movie);
+    });
+
+    return card;
+  }
+
+  // ==========================================================
+  // Interactive 3D Floating Hero Poster Gallery & Parallax Loop
+  // ==========================================================
+  function preloadHeroPosters(movies) {
+    movies.forEach((m) => {
+      if (m.poster_url) {
+        const img = new Image();
+        img.src = m.poster_url;
+      }
+    });
+  }
+
+  function syncHeroBackground(movie) {
+    if (!movie) return;
+    const nextLayer = state.heroBgLayer === "A" ? el.heroBgB : el.heroBgA;
+    const currLayer = state.heroBgLayer === "A" ? el.heroBgA : el.heroBgB;
+
+    if (movie.poster_url) {
+      nextLayer.style.backgroundImage = `url("${movie.poster_url}")`;
+    } else {
+      nextLayer.style.backgroundImage = "radial-gradient(circle at 70% 40%, #780000 0%, #08090B 72%)";
+    }
+    nextLayer.classList.add("is-active");
+    currLayer.classList.remove("is-active");
+    state.heroBgLayer = state.heroBgLayer === "A" ? "B" : "A";
+
+    // Subtle ambient tint shift per genre
+    const g = (movie.genre || "").toLowerCase();
+    const tint = g.includes("sci")
+      ? "rgba(38, 70, 120, 0.22)"
+      : g.includes("romance") || g.includes("drama")
+      ? "rgba(120, 0, 0, 0.36)"
+      : "rgba(230, 57, 70, 0.26)";
+    el.heroAmbient.style.background = `radial-gradient(circle at 68% 45%, ${tint}, transparent 58%)`;
+
+    el.heroActiveTitle.textContent = movie.title;
+    const sub = [movie.year, movie.genre, movie.rating ? `★ ${movie.rating}` : null].filter(Boolean).join(" · ");
+    el.heroActiveSub.textContent = sub;
+  }
+
+  function computeFanTransform(offset, nx, ny) {
+    const absOff = Math.abs(offset);
+    const isNarrow = window.innerWidth < 640;
+    const spacingX = isNarrow ? 54 : window.innerWidth < 1080 ? 72 : 88;
+
+    const baseX = offset * spacingX;
+    const baseY = absOff * absOff * 8;
+    const baseZ = -absOff * 85;
+    const baseRotZ = offset * 6.5;
+    const baseRotY = offset * -10;
+    const baseScale = Math.max(0.7, 1.06 - absOff * 0.11);
+
+    // Multi-layer depth parallax: closer posters react stronger than deeper ones
+    const depthSpeed = Math.max(0.35, 1.15 - absOff * 0.18);
+    const px = nx * 28 * depthSpeed;
+    const py = ny * 18 * depthSpeed;
+    const pRotY = nx * 10 * depthSpeed;
+    const pRotX = -ny * 8 * depthSpeed;
+
+    return {
+      zIndex: 20 - absOff,
+      transform: `translate3d(${(baseX + px).toFixed(1)}px, ${(baseY + py).toFixed(1)}px, ${baseZ.toFixed(1)}px) rotateZ(${baseRotZ.toFixed(1)}deg) rotateY(${(baseRotY + pRotY).toFixed(2)}deg) rotateX(${pRotX.toFixed(2)}deg) scale(${baseScale.toFixed(3)})`,
+    };
+  }
+
+  function updateHeroTransforms() {
+    const slots = el.heroFan.querySelectorAll(".hero-card-slot");
+    const count = slots.length;
+    if (!count) return;
+
+    slots.forEach((slot, idx) => {
+      let offset = idx - state.heroCenterIndex;
+      if (offset > Math.floor(count / 2)) offset -= count;
+      if (offset < -Math.floor(count / 2)) offset += count;
+
+      const isHovered = state.hoveredHeroIndex === idx;
+      const spec = computeFanTransform(offset, state.currNX, state.currNY);
+      slot.style.zIndex = String(isHovered ? 40 : spec.zIndex);
+      slot.style.transform = spec.transform;
+      slot.classList.toggle("is-dimmed", state.hoveredHeroIndex !== null && !isHovered);
+    });
+  }
+
+  function startHeroAnimationLoop() {
+    if (state.rafId) return;
+    const stiffness = 0.085;
+    const damping = 0.78;
+
+    const tick = () => {
+      if (state.heroVisible && !prefersReducedMotion) {
+        const dx = state.targetNX - state.currNX;
+        const dy = state.targetNY - state.currNY;
+        state.velNX = (state.velNX + dx * stiffness) * damping;
+        state.velNY = (state.velNY + dy * stiffness) * damping;
+        state.currNX += state.velNX;
+        state.currNY += state.velNY;
+
+        if (Math.abs(dx) > 0.0005 || Math.abs(dy) > 0.0005 || Math.abs(state.velNX) > 0.0005 || Math.abs(state.velNY) > 0.0005) {
+          updateHeroTransforms();
+        }
+      }
+      state.rafId = requestAnimationFrame(tick);
+    };
+    state.rafId = requestAnimationFrame(tick);
+  }
+
+  function shiftHeroIndex(delta) {
+    if (!state.featured.length) return;
+    const len = state.featured.length;
+    state.heroCenterIndex = ((state.heroCenterIndex + delta) % len + len) % len;
+    updateHeroTransforms();
+    syncHeroBackground(state.featured[state.heroCenterIndex]);
+  }
+
+  function buildHeroGallery(movies) {
+    state.featured = movies || [];
+    if (!state.featured.length) return;
+    state.heroCenterIndex = Math.floor(state.featured.length / 2);
+    preloadHeroPosters(state.featured);
+
+    el.heroFan.innerHTML = "";
+    state.featured.forEach((movie, idx) => {
+      const slot = document.createElement("div");
+      slot.className = "hero-card-slot";
+      slot.dataset.heroIdx = String(idx);
+
+      const saved = isInWatchlist(movie.title);
+      const meta = [movie.year, movie.genre, movie.rating ? `★ ${movie.rating}` : null].filter(Boolean).join(" · ");
+
+      slot.innerHTML = `
+        <div class="hero-card-float" style="--float-dur: ${(4.8 + (idx % 3) * 0.8).toFixed(1)}s; --float-delay: ${(idx * -0.65).toFixed(2)}s;">
+          <div class="hero-card-tilt">
+            ${posterMediaHtml(movie, true)}
+            <div class="poster-glare"></div>
+            <div class="poster-hover-card-overlay">
+              <div class="hover-title">${esc(movie.title)}</div>
+              <div class="hover-meta">${esc(meta)}</div>
+              <div class="hover-actions">
+                <button type="button" class="hover-btn js-hero-details">Details</button>
+                <button type="button" class="hover-btn ${saved ? "saved" : ""} js-hero-wl" data-wl-title="${esc(movie.title)}">
+                  ${saved ? "✓ Saved" : "+ Watchlist"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const tiltCard = slot.querySelector(".hero-card-tilt");
+      wirePosterImage(tiltCard, movie);
+      attachCardTiltAndGlare(tiltCard);
+
+      slot.addEventListener("pointerenter", () => {
+        state.hoveredHeroIndex = idx;
+        updateHeroTransforms();
+        syncHeroBackground(movie);
+      });
+
+      slot.addEventListener("pointerleave", () => {
+        state.hoveredHeroIndex = null;
+        updateHeroTransforms();
+        syncHeroBackground(state.featured[state.heroCenterIndex]);
+      });
+
+      tiltCard.addEventListener("click", (e) => {
+        if (e.target.closest(".js-hero-wl")) return;
+        if (idx !== state.heroCenterIndex && !e.target.closest(".js-hero-details")) {
+          state.heroCenterIndex = idx;
+          updateHeroTransforms();
+          syncHeroBackground(movie);
+        } else {
+          openMovieModal(movie, tiltCard);
+        }
+      });
+
+      slot.querySelector(".js-hero-details").addEventListener("click", (e) => {
+        e.stopPropagation();
+        openMovieModal(movie, tiltCard);
+      });
+      slot.querySelector(".js-hero-wl").addEventListener("click", (e) => {
+        e.stopPropagation();
+        toggleWatchlist(movie);
+      });
+
+      el.heroFan.appendChild(slot);
+    });
+
+    updateHeroTransforms();
+    syncHeroBackground(state.featured[state.heroCenterIndex]);
+    startHeroAnimationLoop();
+
+    // Staggered entrance for hero floating cards
+    if (window.gsap && !prefersReducedMotion) {
+      window.gsap.fromTo(
+        el.heroFan.querySelectorAll(".hero-card-float"),
+        { opacity: 0, y: 36, scale: 0.9 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.75, stagger: 0.07, ease: "power3.out", clearProps: "transform,opacity" }
+      );
+    }
+  }
+
+  function initHeroInteractions() {
+    if (!isTouchDevice && !prefersReducedMotion) {
+      el.hero.addEventListener("pointermove", (e) => {
+        const rect = el.hero.getBoundingClientRect();
+        state.targetNX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+        state.targetNY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+      });
+      el.hero.addEventListener("pointerleave", () => {
+        state.targetNX = 0;
+        state.targetNY = 0;
+      });
+    }
+
+    // Coverflow drag & swipe on heroStage
+    let dragStartX = null;
+    el.heroStage.addEventListener("pointerdown", (e) => {
+      dragStartX = e.clientX;
+    });
+    window.addEventListener("pointerup", (e) => {
+      if (dragStartX === null) return;
+      const diff = e.clientX - dragStartX;
+      dragStartX = null;
+      if (Math.abs(diff) > 45) {
+        shiftHeroIndex(diff < 0 ? 1 : -1);
+      }
+    });
+
+    el.heroPrevBtn.addEventListener("click", () => shiftHeroIndex(-1));
+    el.heroNextBtn.addEventListener("click", () => shiftHeroIndex(1));
+
+    // Pause hero animation when scrolled offscreen for laptop/mobile performance
+    if ("IntersectionObserver" in window) {
+      const obs = new IntersectionObserver(
+        (entries) => {
+          state.heroVisible = entries[0].isIntersecting;
+          el.heroFan.querySelectorAll(".hero-card-float").forEach((n) => {
+            n.style.animationPlayState = state.heroVisible ? "running" : "paused";
+          });
+        },
+        { threshold: 0.05 }
+      );
+      obs.observe(el.hero);
+    }
+  }
+
+  // Draggable Momentum Horizontal Carousels
+  function initDraggableCarousels() {
+    document.querySelectorAll(".draggable-carousel").forEach((track) => {
+      let isDown = false;
+      let startX = 0;
+      let scrollLeft = 0;
+      let vel = 0;
+      let lastX = 0;
+      let momentumId = null;
+
+      track.addEventListener("pointerdown", (e) => {
+        if (e.target.closest("button")) return;
+        isDown = true;
+        track.classList.add("is-dragging");
+        startX = e.pageX;
+        lastX = e.pageX;
+        scrollLeft = track.scrollLeft;
+        vel = 0;
+        cancelAnimationFrame(momentumId);
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (!isDown) return;
+        const dx = e.pageX - startX;
+        vel = e.pageX - lastX;
+        lastX = e.pageX;
+        track.scrollLeft = scrollLeft - dx;
+      });
+
+      window.addEventListener("pointerup", () => {
+        if (!isDown) return;
+        isDown = false;
+        track.classList.remove("is-dragging");
+        const glide = () => {
+          if (Math.abs(vel) < 0.6) return;
+          track.scrollLeft -= vel * 1.4;
+          vel *= 0.92;
+          momentumId = requestAnimationFrame(glide);
+        };
+        if (!prefersReducedMotion) glide();
+      });
+    });
+
+    document.querySelectorAll("[data-carousel-prev], [data-carousel-next]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.carouselPrev || btn.dataset.carouselNext;
+        const track = document.getElementById(id);
+        if (!track) return;
+        const dir = btn.dataset.carouselPrev ? -1 : 1;
+        track.scrollBy({
+          left: dir * Math.max(280, track.clientWidth * 0.72),
+          behavior: prefersReducedMotion ? "auto" : "smooth",
+        });
+      });
+    });
+  }
+
+  // GSAP Entrance, ScrollTrigger & Magnetic Buttons
+  function initMotionSystem() {
+    window.addEventListener(
+      "scroll",
+      () => el.siteHeader.classList.toggle("is-scrolled", window.scrollY > 24),
+      { passive: true }
+    );
+
+    if (!isTouchDevice && !prefersReducedMotion) {
+      document.querySelectorAll(".btn-magnetic").forEach((btn) => {
+        btn.addEventListener("pointermove", (e) => {
+          const r = btn.getBoundingClientRect();
+          const mx = (e.clientX - r.left - r.width / 2) * 0.22;
+          const my = (e.clientY - r.top - r.height / 2) * 0.22;
+          btn.style.transform = `translate3d(${mx.toFixed(1)}px, ${my.toFixed(1)}px, 0)`;
+        });
+        btn.addEventListener("pointerleave", () => {
+          btn.style.transform = "";
+        });
+      });
+    }
+
+    if (window.gsap && !prefersReducedMotion) {
+      if (window.ScrollTrigger) window.gsap.registerPlugin(window.ScrollTrigger);
+
+      window.gsap.from("[data-hero-reveal]", {
+        opacity: 0,
+        y: 26,
+        duration: 0.75,
+        stagger: 0.1,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+      });
+
+      if (window.ScrollTrigger) {
+        document.querySelectorAll("[data-reveal-section]").forEach((sec) => {
+          window.gsap.from(sec.querySelector(".section-head"), {
+            scrollTrigger: { trigger: sec, start: "top 86%", once: true },
+            opacity: 0,
+            y: 24,
+            duration: 0.65,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+          });
+        });
+      }
+    }
+  }
+
+  // Movie Details Modal with Similar Recommendations
+  function getSimilarCatalogMovies(movie) {
+    const genre = (movie.genre || "").toLowerCase();
+    return state.catalog
+      .filter((m) => m.title.toLowerCase() !== (movie.title || "").toLowerCase())
+      .sort((a, b) => {
+        const aMatch = (a.genre || "").toLowerCase() === genre ? 1 : 0;
+        const bMatch = (b.genre || "").toLowerCase() === genre ? 1 : 0;
+        return bMatch - aMatch;
+      })
+      .slice(0, 3);
+  }
+
+  function openMovieModal(movie, sourceEl = null) {
+    state.activeModalMovie = movie;
+
+    if (movie.poster_url) {
+      el.modalBgPoster.style.backgroundImage = `url("${movie.poster_url}")`;
+    } else {
+      el.modalBgPoster.style.backgroundImage = "radial-gradient(circle at 50% 30%, #780000, #08090B)";
+    }
+
+    el.modalPosterCol.innerHTML = posterMediaHtml(movie, true);
+    wirePosterImage(el.modalPosterCol, movie);
+
+    el.modalTitle.textContent = movie.title;
+    const credits = [
+      movie.director ? `Directed by ${movie.director}` : null,
+      movie.actors ? `Starring ${movie.actors}` : null,
+    ].filter(Boolean).join(" · ");
+    el.modalCredits.textContent = credits;
+    el.modalCredits.classList.toggle("hidden", !credits);
+    el.modalDescription.textContent = movie.plot || movie.description || "Synopsis unavailable.";
+
+    const badges = [
+      movie.year ? `<span class="modal-badge">${esc(movie.year)}</span>` : "",
+      movie.genre ? `<span class="modal-badge">${esc(movie.genre)}</span>` : "",
+      movie.language ? `<span class="modal-badge">${esc(movie.language)}</span>` : "",
+      movie.runtime ? `<span class="modal-badge">${esc(movie.runtime)}</span>` : "",
+      movie.rating ? `<span class="modal-badge accent">IMDb ★ ${esc(movie.rating)}</span>` : "",
+      movie.match_percent ? `<span class="modal-badge accent">${movie.match_percent}% match</span>` : "",
+    ].filter(Boolean);
+    el.modalMetaRow.innerHTML = badges.join("");
+
+    if (movie.ai_explanation) {
+      el.modalAiText.textContent = movie.ai_explanation;
+      el.modalAiBox.classList.remove("hidden");
+    } else {
+      el.modalAiBox.classList.add("hidden");
+    }
+
+    const similar = getSimilarCatalogMovies(movie);
+    if (similar.length) {
+      el.modalSimilarStrip.innerHTML = "";
+      similar.forEach((sim) => {
+        const item = document.createElement("div");
+        item.className = "similar-mini";
+        item.innerHTML = `
+          <div class="similar-mini-poster">${posterMediaHtml(sim, false)}</div>
+          <div class="similar-mini-title">${esc(sim.title)}</div>
+        `;
+        wirePosterImage(item, sim);
+        item.addEventListener("click", () => openMovieModal(sim));
+        el.modalSimilarStrip.appendChild(item);
+      });
+      el.modalSimilarBlock.classList.remove("hidden");
+    } else {
+      el.modalSimilarBlock.classList.add("hidden");
+    }
+
+    syncWatchlistButtons();
+    el.movieModal.classList.remove("hidden");
+
+    // Subtle FLIP-inspired scale-from-source transition
+    if (sourceEl && window.gsap && !prefersReducedMotion) {
+      const srcRect = sourceEl.getBoundingClientRect();
+      const dx = srcRect.left + srcRect.width / 2 - window.innerWidth / 2;
+      const dy = srcRect.top + srcRect.height / 2 - window.innerHeight / 2;
+      el.movieModal.classList.add("is-open");
+      window.gsap.fromTo(
+        el.modalSurface,
+        { x: dx * 0.25, y: dy * 0.25, scale: 0.88, opacity: 0 },
+        { x: 0, y: 0, scale: 1, opacity: 1, duration: 0.45, ease: "power3.out", clearProps: "transform,opacity" }
+      );
+    } else {
+      requestAnimationFrame(() => el.movieModal.classList.add("is-open"));
+    }
+
+    document.body.style.overflow = "hidden";
+    el.closeModalBtn.focus();
+  }
+
+  function closeMovieModal() {
+    el.movieModal.classList.remove("is-open");
+    setTimeout(() => {
+      el.movieModal.classList.add("hidden");
+      document.body.style.overflow = "";
+      state.activeModalMovie = null;
+    }, prefersReducedMotion ? 0 : 260);
+  }
+
+  // Watchlist Section
+  function renderWatchlistSection() {
+    el.watchlistGrid.innerHTML = "";
+    if (!state.watchlist.length) {
+      el.clearWatchlistBtn.classList.add("hidden");
+      el.watchlistGrid.innerHTML = `
+        <div class="empty-notice">
+          Your watchlist is empty. Hover any movie poster and click <strong>+ Watchlist</strong> to save films for later.
+        </div>
+      `;
+      return;
+    }
+    el.clearWatchlistBtn.classList.remove("hidden");
+    state.watchlist.forEach((movie) => {
+      el.watchlistGrid.appendChild(createMovieCard(movie));
+    });
+  }
+
+  // API Loaders
+  async function loadHealth() {
+    try {
+      const res = await fetch("/api/health");
+      const data = await res.json();
+      const aiReady = data.ollama_connected && data.has_chat_model && data.has_embedding_model;
+      el.ollamaStatusPill.classList.toggle("online", aiReady);
+      el.ollamaStatusPill.classList.toggle("offline", !aiReady);
+      el.ollamaStatusPill.title = aiReady ? `AI ready (${data.chat_model})` : "Local Ollama engine offline";
+
+      const omdbReady = data.omdb_configured && !data.omdb_error;
+      el.omdbStatusPill.classList.toggle("online", omdbReady);
+      el.omdbStatusPill.classList.toggle("offline", !omdbReady);
+      el.omdbStatusPill.title = data.omdb_error || (omdbReady ? "OMDb posters active" : "OMDb key missing");
+
+      if (data.omdb_error) {
+        el.omdbNoticeText.textContent = data.omdb_error;
+        el.omdbNotice.classList.remove("hidden");
+      } else {
+        el.omdbNotice.classList.add("hidden");
+      }
+    } catch {
+      el.ollamaStatusPill.classList.add("offline");
+    }
+  }
+
+  async function loadFeatured() {
+    try {
+      const res = await fetch("/api/featured?limit=7");
+      const data = await res.json();
+      buildHeroGallery(data.movies || []);
+      loadHealth(); // refresh if OMDb reported 401 during fetch
+    } catch {
+      // Non-fatal
+    }
+  }
+
+  async function loadGenresAndLanguages() {
+    try {
+      const res = await fetch("/api/genres");
+      const data = await res.json();
+
+      (data.genres || []).forEach((genre) => {
+        const label = genre.charAt(0).toUpperCase() + genre.slice(1);
+        const opt = document.createElement("option");
+        opt.value = genre;
+        opt.textContent = label;
+        el.aiGenreSelect.appendChild(opt);
+
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "genre-chip";
+        chip.dataset.genre = genre;
+        chip.textContent = label;
+        chip.addEventListener("click", () => {
+          document.querySelectorAll("#catalogGenreChips .genre-chip").forEach((c) => c.classList.remove("active"));
+          chip.classList.add("active");
+          state.catalogGenre = genre;
+          renderFilteredCatalog();
+        });
+        el.catalogGenreChips.appendChild(chip);
+      });
+
+      (data.languages || []).forEach((lang) => {
+        const o1 = document.createElement("option");
+        o1.value = lang;
+        o1.textContent = lang;
+        el.aiLanguageSelect.appendChild(o1);
+
+        const o2 = document.createElement("option");
+        o2.value = lang;
+        o2.textContent = lang;
+        el.catalogLanguageSelect.appendChild(o2);
+      });
+
+      const allChip = el.catalogGenreChips.querySelector('[data-genre="all"]');
+      allChip.addEventListener("click", () => {
+        document.querySelectorAll("#catalogGenreChips .genre-chip").forEach((c) => c.classList.remove("active"));
+        allChip.classList.add("active");
+        state.catalogGenre = "all";
+        renderFilteredCatalog();
+      });
+    } catch {
+      // Non-fatal
+    }
+  }
+
+  async function loadSectionCarousel(url, targetEl) {
+    try {
+      const res = await fetch(url);
+      const data = await res.json();
+      targetEl.innerHTML = "";
+      (data.movies || []).forEach((movie) => {
+        targetEl.appendChild(createMovieCard(movie));
+      });
+    } catch {
+      targetEl.innerHTML = `<div class="empty-notice">Unable to load films right now.</div>`;
+    }
+  }
+
+  async function loadCatalog() {
+    try {
+      const res = await fetch("/api/movies");
+      const data = await res.json();
+      state.catalog = data.movies || [];
+      el.catalogMovieTitles.innerHTML = "";
+      state.catalog.forEach((m) => {
+        const opt = document.createElement("option");
+        opt.value = m.title;
+        el.catalogMovieTitles.appendChild(opt);
+      });
+      renderFilteredCatalog();
+    } catch {
+      el.catalogGrid.innerHTML = `<div class="empty-notice">Unable to load movie library.</div>`;
+    }
+  }
+
+  function renderFilteredCatalog() {
+    const g = state.catalogGenre.toLowerCase();
+    const l = state.catalogLanguage.toLowerCase();
+    const q = state.catalogQuery.toLowerCase();
+
+    const filtered = state.catalog.filter((m) => {
+      const okGenre = g === "all" || (m.genre || "").toLowerCase() === g;
+      const okLang =
+        l === "all" ||
+        (m.language || "").toLowerCase().includes(l) ||
+        (m.languages_full || "").toLowerCase().includes(l);
+      const okQuery =
+        !q ||
+        m.title.toLowerCase().includes(q) ||
+        (m.plot || m.description || "").toLowerCase().includes(q);
+      return okGenre && okLang && okQuery;
+    });
+
+    el.catalogCounter.textContent = `${filtered.length} ${filtered.length === 1 ? "movie" : "movies"}`;
+    el.catalogGrid.innerHTML = "";
+
+    if (!filtered.length) {
+      el.catalogGrid.innerHTML = `<div class="empty-notice">No movies match these filters. Try adjusting genre or language.</div>`;
+      return;
+    }
+
+    filtered.forEach((movie) => {
+      el.catalogGrid.appendChild(createMovieCard(movie));
+    });
+  }
+
+  // AI Recommendations
+  function startLoadingSteps() {
+    const steps = [
+      "Understanding the mood and themes of your request...",
+      "Comparing semantic matches across your film library...",
+      "Enriching recommendations with OMDb posters and details...",
+    ];
+    let idx = 0;
+    el.loadingStepText.textContent = steps[0];
+    clearInterval(state.loadingStepTimer);
+    state.loadingStepTimer = setInterval(() => {
+      idx = (idx + 1) % steps.length;
+      el.loadingStepText.textContent = steps[idx];
+    }, 2200);
+  }
+
+  async function runRecommendation() {
+    const query = el.aiQueryInput.value.trim();
+    const favorite = el.favoriteMovieInput.value.trim();
+    const genre = el.aiGenreSelect.value;
+    const language = el.aiLanguageSelect.value;
+    const mood = state.activeMood;
+
+    if (!query && !mood && !favorite) {
+      showToast("Describe what you feel like watching, or choose a mood below.");
+      el.aiQueryInput.focus();
+      return;
+    }
+
+    el.resultsSection.classList.remove("hidden");
+    el.loadingPanel.classList.remove("hidden");
+    el.errorPanel.classList.add("hidden");
+    el.resultsContent.classList.add("hidden");
+    el.searchSubmitBtn.disabled = true;
+    startLoadingSteps();
+
+    el.resultsSection.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "start" });
+
+    try {
+      const res = await fetch("/api/recommend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          query,
+          mood,
+          genre,
+          language,
+          favorite_movie: favorite || null,
+          top_k: 6,
+        }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        el.loadingPanel.classList.add("hidden");
+        el.errorTitle.textContent = data.error || "Unable to generate recommendations";
+        el.errorMessage.textContent = data.details || "";
+        el.errorHint.textContent = data.hint || "";
+        el.errorPanel.classList.remove("hidden");
+        return;
+      }
+
+      el.resultsQueryLabel.textContent = `"${data.query}"`;
+      el.modelTag.textContent = data.model || "qwen3:1.7b";
+      el.aiSummaryText.textContent = data.ai_summary || "";
+
+      el.recommendationsGrid.innerHTML = "";
+      (data.recommendations || []).forEach((movie) => {
+        el.recommendationsGrid.appendChild(createMovieCard(movie, { showMatch: true, showAiWhy: true }));
+      });
+
+      el.loadingPanel.classList.add("hidden");
+      el.resultsContent.classList.remove("hidden");
+
+      if (window.gsap && !prefersReducedMotion) {
+        window.gsap.fromTo(
+          el.recommendationsGrid.querySelectorAll(".movie-card"),
+          { opacity: 0, y: 24 },
+          { opacity: 1, y: 0, duration: 0.55, stagger: 0.06, ease: "power3.out", clearProps: "transform,opacity" }
+        );
+      }
+    } catch (err) {
+      el.loadingPanel.classList.add("hidden");
+      el.errorTitle.textContent = "Connection Error";
+      el.errorMessage.textContent = "Unable to reach the Flask backend.";
+      el.errorHint.textContent = err.message || "";
+      el.errorPanel.classList.remove("hidden");
+    } finally {
+      clearInterval(state.loadingStepTimer);
+      el.searchSubmitBtn.disabled = false;
+    }
+  }
+
+  function findSimilarTo(title) {
+    el.favoriteMovieInput.value = title;
+    el.aiQueryInput.value = `Recommend movies similar to ${title}`;
+    if (!el.movieModal.classList.contains("hidden")) closeMovieModal();
+    runRecommendation();
+  }
+
+  // Event Bindings
+  el.aiSearchForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    runRecommendation();
+  });
+
+  document.querySelectorAll(".chip-btn").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      if (chip.dataset.moodTrigger) {
+        const moodVal = chip.dataset.moodTrigger;
+        state.activeMood = moodVal;
+        el.moodGrid.querySelectorAll(".mood-pill").forEach((p) => {
+          p.classList.toggle("active", p.dataset.mood === moodVal);
+        });
+        el.clearMoodBtn.classList.remove("hidden");
+        runRecommendation();
+        return;
+      }
+      el.aiQueryInput.value = chip.dataset.query || "";
+      if (chip.dataset.favorite) el.favoriteMovieInput.value = chip.dataset.favorite;
+      runRecommendation();
+    });
+  });
+
+  el.moodGrid.querySelectorAll(".mood-pill").forEach((pill) => {
+    pill.addEventListener("click", () => {
+      const mood = pill.dataset.mood;
+      if (state.activeMood === mood) {
+        state.activeMood = null;
+        pill.classList.remove("active");
+        el.clearMoodBtn.classList.add("hidden");
+        return;
+      }
+      el.moodGrid.querySelectorAll(".mood-pill").forEach((p) => p.classList.remove("active"));
+      pill.classList.add("active");
+      state.activeMood = mood;
+      el.clearMoodBtn.classList.remove("hidden");
+      runRecommendation();
+    });
+  });
+
+  el.clearMoodBtn.addEventListener("click", () => {
+    state.activeMood = null;
+    el.moodGrid.querySelectorAll(".mood-pill").forEach((p) => p.classList.remove("active"));
+    el.clearMoodBtn.classList.add("hidden");
+  });
+
+  el.catalogLanguageSelect.addEventListener("change", (e) => {
+    state.catalogLanguage = e.target.value;
+    renderFilteredCatalog();
+  });
+
+  el.catalogSearchInput.addEventListener("input", (e) => {
+    state.catalogQuery = e.target.value;
+    renderFilteredCatalog();
+  });
+
+  el.clearWatchlistBtn.addEventListener("click", () => {
+    state.watchlist = [];
+    saveWatchlist();
+    showToast("Watchlist cleared");
+  });
+
+  el.closeModalBtn.addEventListener("click", closeMovieModal);
+  el.movieModal.addEventListener("click", (e) => {
+    if (e.target === el.movieModal) closeMovieModal();
+  });
+  el.modalSimilarBtn.addEventListener("click", () => {
+    if (state.activeModalMovie) findSimilarTo(state.activeModalMovie.title);
+  });
+  el.modalWatchlistBtn.addEventListener("click", () => {
+    if (state.activeModalMovie) toggleWatchlist(state.activeModalMovie);
+  });
+
+  el.mobileMenuBtn.addEventListener("click", () => {
+    const isHidden = el.mobileNav.classList.toggle("hidden");
+    el.mobileMenuBtn.setAttribute("aria-expanded", String(!isHidden));
+  });
+  document.querySelectorAll(".mobile-nav-link").forEach((link) => {
+    link.addEventListener("click", () => {
+      el.mobileNav.classList.add("hidden");
+      el.mobileMenuBtn.setAttribute("aria-expanded", "false");
+    });
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !el.movieModal.classList.contains("hidden")) {
+      closeMovieModal();
+    }
+  });
+
+  window.addEventListener("resize", () => {
+    if (state.featured.length) updateHeroTransforms();
+  });
+
+  // Boot
+  initHeroInteractions();
+  initDraggableCarousels();
+  initMotionSystem();
+  renderWatchlistSection();
+  syncWatchlistButtons();
+  loadGenresAndLanguages();
+  loadFeatured();
+  loadCatalog();
+  loadSectionCarousel("/api/cinema/tamil?limit=9", el.tamilGrid);
+  loadSectionCarousel("/api/cinema/hollywood?limit=10", el.hollywoodGrid);
+  loadSectionCarousel("/api/archive?limit=10", el.archiveGrid);
+})();

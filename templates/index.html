@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CineMind — Interactive Movie Discovery</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='4' fill='%2308090B'/%3E%3Ccircle cx='12' cy='12' r='6' fill='none' stroke='%23E63946' stroke-width='2'/%3E%3Cpolygon points='10.5,9.5 15,12 10.5,14.5' fill='%23F5F2ED'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="film-grain" aria-hidden="true"></div>
+
+  <!-- Minimal Header -->
+  <header class="site-header" id="siteHeader">
+    <div class="container header-inner">
+      <a href="#hero" class="brand" aria-label="CineMind Home">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-wordmark">CineMind</span>
+      </a>
+
+      <nav class="main-nav" aria-label="Primary Navigation">
+        <a href="#moods" class="nav-link">Moods</a>
+        <a href="#genres" class="nav-link">Genres</a>
+        <a href="#tamil" class="nav-link">Tamil Cinema</a>
+        <a href="#hollywood" class="nav-link">Hollywood</a>
+        <a href="#archive" class="nav-link">Archive</a>
+        <a href="#watchlist" class="nav-link">Watchlist <span class="nav-badge" id="navWatchlistCount">0</span></a>
+      </nav>
+
+      <div class="header-right">
+        <span class="status-indicator" id="omdbStatusPill" title="Poster metadata status">
+          <span class="dot"></span>
+          <span class="label">Posters</span>
+        </span>
+        <span class="status-indicator" id="ollamaStatusPill" title="AI recommendation engine status">
+          <span class="dot"></span>
+          <span class="label">AI</span>
+        </span>
+        <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle Menu" aria-expanded="false">
+          <span></span><span></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-nav hidden" id="mobileNav">
+      <a href="#moods" class="mobile-nav-link">Discover by Mood</a>
+      <a href="#genres" class="mobile-nav-link">Explore by Genre</a>
+      <a href="#tamil" class="mobile-nav-link">Tamil Cinema</a>
+      <a href="#hollywood" class="mobile-nav-link">Hollywood Picks</a>
+      <a href="#archive" class="mobile-nav-link">Archive Picks</a>
+      <a href="#watchlist" class="mobile-nav-link">My Watchlist</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. Interactive Cinematic Split-Screen Hero -->
+    <section class="hero" id="hero">
+      <!-- Synchronized Preloaded Overlapping Blurred Poster Backgrounds -->
+      <div class="hero-bg-stage" aria-hidden="true">
+        <div class="hero-bg-layer is-active" id="heroBgA"></div>
+        <div class="hero-bg-layer" id="heroBgB"></div>
+        <div class="hero-ambient" id="heroAmbient"></div>
+        <div class="hero-vignette"></div>
+      </div>
+
+      <div class="container hero-grid">
+        <!-- Left 45%: Headline, Tagline, AI Search & Filters -->
+        <div class="hero-left">
+          <h1 class="hero-title" data-hero-reveal>
+            <span class="title-line">Find a movie</span>
+            <span class="title-line"><em class="hero-italic">that feels like you.</em></span>
+          </h1>
+
+          <p class="hero-tagline" data-hero-reveal>
+            Every mood has a story. Let's find yours.
+          </p>
+
+          <form class="hero-search-panel" id="aiSearchForm" role="search" data-hero-reveal>
+            <div class="search-row">
+              <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <circle cx="11" cy="11" r="7.5" />
+                <path d="m20 20-3.8-3.8" />
+              </svg>
+              <input
+                type="text"
+                id="aiQueryInput"
+                class="search-input"
+                placeholder="What are you in the mood for tonight?"
+                autocomplete="off"
+              />
+              <button type="submit" class="btn-discover btn-magnetic" id="searchSubmitBtn">
+                <span>Discover</span>
+                <span aria-hidden="true">&rarr;</span>
+              </button>
+            </div>
+
+            <div class="search-filters">
+              <input
+                type="text"
+                id="favoriteMovieInput"
+                list="catalogMovieTitles"
+                class="filter-input"
+                placeholder="Similar to a favourite film..."
+                aria-label="Similar to a favourite film"
+              />
+              <datalist id="catalogMovieTitles"></datalist>
+
+              <select id="aiGenreSelect" class="filter-select" aria-label="Filter by genre">
+                <option value="all">All Genres</option>
+              </select>
+
+              <select id="aiLanguageSelect" class="filter-select" aria-label="Filter by language">
+                <option value="all">All Languages</option>
+              </select>
+            </div>
+          </form>
+
+          <div class="suggestion-chips" data-hero-reveal>
+            <button type="button" class="chip-btn" data-query="Suggest a sad Tamil love movie">Sad Tamil love movie</button>
+            <button type="button" class="chip-btn" data-query="Recommend English crime thriller movies">Crime thriller</button>
+            <button type="button" class="chip-btn" data-query="Recommend movies similar to my favourite movie" data-favorite="Interstellar">Similar to Interstellar</button>
+            <button type="button" class="chip-btn" data-mood-trigger="feel good">Feel-good night</button>
+          </div>
+
+          <div class="omdb-notice hidden" id="omdbNotice">
+            <span class="notice-dot"></span>
+            <span id="omdbNoticeText"></span>
+          </div>
+        </div>
+
+        <!-- Right 55%: Interactive 3D Floating Poster Gallery -->
+        <div class="hero-right" id="heroGalleryZone">
+          <div class="hero-stage" id="heroStage">
+            <div class="hero-fan" id="heroFan" role="region" aria-label="Featured Movie Posters"></div>
+          </div>
+
+          <div class="hero-gallery-footer">
+            <div class="hero-active-meta" id="heroActiveMeta">
+              <span class="active-title" id="heroActiveTitle">Interstellar</span>
+              <span class="active-sub" id="heroActiveSub">2014 &middot; Sci-Fi &middot; ★ 8.7</span>
+            </div>
+            <div class="hero-gallery-nav">
+              <button type="button" class="circle-nav-btn" id="heroPrevBtn" aria-label="Previous featured movie">&larr;</button>
+              <button type="button" class="circle-nav-btn" id="heroNextBtn" aria-label="Next featured movie">&rarr;</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. AI Recommended For You -->
+    <section class="page-section hidden" id="recommendations" aria-live="polite">
+      <div class="container">
+        <div class="ai-loading hidden" id="loadingPanel">
+          <div class="loader-head">
+            <span class="loader-pulse"></span>
+            <div>
+              <h2 class="section-heading">Curating your recommendations</h2>
+              <p class="section-sub" id="loadingStepText">Finding stories that match your mood...</p>
+            </div>
+          </div>
+          <div class="poster-grid skeleton-grid">
+            <div class="sk-card"><div class="sk-poster"></div><div class="sk-bar"></div><div class="sk-bar short"></div></div>
+            <div class="sk-card"><div class="sk-poster"></div><div class="sk-bar"></div><div class="sk-bar short"></div></div>
+            <div class="sk-card"><div class="sk-poster"></div><div class="sk-bar"></div><div class="sk-bar short"></div></div>
+            <div class="sk-card"><div class="sk-poster"></div><div class="sk-bar"></div><div class="sk-bar short"></div></div>
+          </div>
+        </div>
+
+        <div class="error-box hidden" id="errorPanel">
+          <h3 id="errorTitle">Unable to reach the recommendation engine</h3>
+          <p id="errorMessage"></p>
+          <p class="error-hint" id="errorHint"></p>
+        </div>
+
+        <div id="resultsContent" class="hidden">
+          <div class="section-head">
+            <div>
+              <h2 class="section-heading">AI Recommended For You</h2>
+              <p class="section-sub" id="resultsQueryLabel"></p>
+            </div>
+            <span class="meta-pill" id="modelTag">qwen3:1.7b</span>
+          </div>
+
+          <div class="ai-curator-banner">
+            <p class="curator-summary" id="aiSummaryText"></p>
+          </div>
+
+          <div class="poster-grid" id="recommendationsGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Discover by Mood -->
+    <section class="page-section surface-section" id="moods" data-reveal-section>
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 class="section-heading">Discover by Mood</h2>
+            <p class="section-sub">Choose how you want to feel tonight.</p>
+          </div>
+          <button type="button" class="btn-subtle hidden" id="clearMoodBtn">Clear selection</button>
+        </div>
+
+        <div class="mood-grid" id="moodGrid">
+          <button type="button" class="mood-pill" data-mood="happy">
+            <span class="mood-name">Happy</span>
+            <span class="mood-hint">Joyful &amp; light</span>
+          </button>
+          <button type="button" class="mood-pill" data-mood="emotional">
+            <span class="mood-name">Emotional</span>
+            <span class="mood-hint">Heartfelt drama</span>
+          </button>
+          <button type="button" class="mood-pill" data-mood="romantic">
+            <span class="mood-name">Romantic</span>
+            <span class="mood-hint">Love &amp; longing</span>
+          </button>
+          <button type="button" class="mood-pill" data-mood="thriller">
+            <span class="mood-name">Thriller</span>
+            <span class="mood-hint">Edge of your seat</span>
+          </button>
+          <button type="button" class="mood-pill" data-mood="nostalgic">
+            <span class="mood-name">Nostalgic</span>
+            <span class="mood-hint">Timeless classics</span>
+          </button>
+          <button type="button" class="mood-pill" data-mood="feel good">
+            <span class="mood-name">Feel Good</span>
+            <span class="mood-hint">Warm &amp; uplifting</span>
+          </button>
+          <button type="button" class="mood-pill" data-mood="mystery">
+            <span class="mood-name">Mystery</span>
+            <span class="mood-hint">Enigmas &amp; clues</span>
+          </button>
+          <button type="button" class="mood-pill" data-mood="adventure">
+            <span class="mood-name">Adventure</span>
+            <span class="mood-hint">Epic journeys</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Explore by Genre -->
+    <section class="page-section" id="genres" data-reveal-section>
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 class="section-heading">Explore by Genre</h2>
+            <p class="section-sub">Filter across the movie collection by genre, language, or keyword.</p>
+          </div>
+          <span class="meta-pill" id="catalogCounter">40 movies</span>
+        </div>
+
+        <div class="genre-toolbar">
+          <div class="genre-chips" id="catalogGenreChips" role="tablist" aria-label="Genre filter">
+            <button type="button" class="genre-chip active" data-genre="all">All</button>
+          </div>
+          <div class="genre-toolbar-right">
+            <select id="catalogLanguageSelect" class="filter-select" aria-label="Filter by language">
+              <option value="all">All Languages</option>
+            </select>
+            <input type="search" id="catalogSearchInput" class="filter-input" placeholder="Filter titles..." />
+          </div>
+        </div>
+
+        <div class="poster-grid" id="catalogGrid"></div>
+      </div>
+    </section>
+
+    <!-- 5. Tamil Cinema -->
+    <section class="page-section surface-section" id="tamil" data-reveal-section>
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 class="section-heading">Tamil Cinema</h2>
+            <p class="section-sub">Acclaimed Tamil storytelling, thrillers, and emotional dramas.</p>
+          </div>
+          <div class="carousel-nav">
+            <button type="button" class="circle-nav-btn" data-carousel-prev="tamilGrid" aria-label="Scroll Tamil Cinema left">&larr;</button>
+            <button type="button" class="circle-nav-btn" data-carousel-next="tamilGrid" aria-label="Scroll Tamil Cinema right">&rarr;</button>
+          </div>
+        </div>
+        <div class="carousel-track draggable-carousel" id="tamilGrid"></div>
+      </div>
+    </section>
+
+    <!-- 6. Hollywood Picks -->
+    <section class="page-section" id="hollywood" data-reveal-section>
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 class="section-heading">Hollywood Picks</h2>
+            <p class="section-sub">Signature sci-fi, crime, and character-driven classics.</p>
+          </div>
+          <div class="carousel-nav">
+            <button type="button" class="circle-nav-btn" data-carousel-prev="hollywoodGrid" aria-label="Scroll Hollywood Picks left">&larr;</button>
+            <button type="button" class="circle-nav-btn" data-carousel-next="hollywoodGrid" aria-label="Scroll Hollywood Picks right">&rarr;</button>
+          </div>
+        </div>
+        <div class="carousel-track draggable-carousel" id="hollywoodGrid"></div>
+      </div>
+    </section>
+
+    <!-- 7. Archive Picks -->
+    <section class="page-section surface-section" id="archive" data-reveal-section>
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 class="section-heading">Archive Picks</h2>
+            <p class="section-sub">Essential titles drawn directly from your movie library.</p>
+          </div>
+          <div class="carousel-nav">
+            <button type="button" class="circle-nav-btn" data-carousel-prev="archiveGrid" aria-label="Scroll Archive Picks left">&larr;</button>
+            <button type="button" class="circle-nav-btn" data-carousel-next="archiveGrid" aria-label="Scroll Archive Picks right">&rarr;</button>
+          </div>
+        </div>
+        <div class="carousel-track draggable-carousel" id="archiveGrid"></div>
+      </div>
+    </section>
+
+    <!-- 8. My Watchlist -->
+    <section class="page-section" id="watchlist" data-reveal-section>
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 class="section-heading">My Watchlist</h2>
+            <p class="section-sub">Movies you saved for later.</p>
+          </div>
+          <button type="button" class="btn-subtle hidden" id="clearWatchlistBtn">Clear watchlist</button>
+        </div>
+        <div class="poster-grid" id="watchlistGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Minimal Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="brand-wordmark">CineMind</span>
+        <span class="footer-tagline">Every mood has a story.</span>
+      </div>
+      <p class="footer-note">Powered by local Ollama AI &amp; OMDb movie metadata.</p>
+    </div>
+  </footer>
+
+  <!-- Cinematic Movie Details Modal -->
+  <div class="modal-backdrop hidden" id="movieModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-surface" id="modalSurface">
+      <div class="modal-bg-poster" id="modalBgPoster" aria-hidden="true"></div>
+      <button type="button" class="modal-close" id="closeModalBtn" aria-label="Close modal">&times;</button>
+
+      <div class="modal-body-grid">
+        <div class="modal-poster-wrap" id="modalPosterCol"></div>
+
+        <div class="modal-info">
+          <div class="modal-badges" id="modalMetaRow"></div>
+          <h2 class="modal-title" id="modalTitle"></h2>
+          <p class="modal-credits" id="modalCredits"></p>
+          <p class="modal-plot" id="modalDescription"></p>
+
+          <div class="modal-ai-note hidden" id="modalAiBox">
+            <span class="ai-note-label">Why it matches</span>
+            <p id="modalAiText"></p>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-discover btn-magnetic" id="modalSimilarBtn">
+              <span>Find similar films</span>
+              <span aria-hidden="true">&rarr;</span>
+            </button>
+            <button type="button" class="btn-subtle" id="modalWatchlistBtn">+ Add to Watchlist</button>
+          </div>
+
+          <div class="modal-similar-block hidden" id="modalSimilarBlock">
+            <h3 class="similar-heading">Similar Recommendations</h3>
+            <div class="similar-strip" id="modalSimilarStrip"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</body>
+</html>
