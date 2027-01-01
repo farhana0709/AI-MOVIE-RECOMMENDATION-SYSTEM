@@ -1535,7 +1535,6 @@ select {
 .revealing .chosen{opacity:1;z-index:9;box-shadow:0 0 55px #ffcf58}
 .deck-controls{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap}
 .deck-controls #mix{margin:0}
-#pauseDeck[hidden]{display:none}
 .secret span{pointer-events:none}
 .secret small{font-size:clamp(6px,calc(var(--size)*.1),10px)}
 .secret b{font-size:calc(var(--size)*.35)}
@@ -1551,3 +1550,13 @@ select {
 #deck::after{content:"Pick a card";left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap;color:#ffe3a4;font:italic clamp(23px,5vw,45px) "Instrument Serif",Georgia,serif;text-shadow:0 2px 20px #ffbb4366}
 #deck.revealing::after,#deck.revealing::before{opacity:0}
 @media(max-width:440px){.secret small{display:none}.secret span:before,.secret span:after{font-size:9px}}
+#top-rated{scroll-margin-top:78px}
+#top-rated .section-sub a{color:#e7ca8f;text-decoration:underline}
+#chartTabs,.chartTools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#chartPager[hidden]{display:none}
+.chartTools{justify-content:space-between;margin:18px 0;color:#c8c5bf;font-size:14px}
+#chartPager{justify-content:center;margin-top:28px}
+#chartPage{width:auto}
+#chartPager button:disabled{opacity:.4;cursor:default}
+.rankNumber{position:absolute;top:10px;right:8px;border-radius:6px;padding:5px 8px;color:#ffe1a2;background:#140b0dec;font-weight:700;pointer-events:none;z-index:3}
+@media(max-width:720px){#top-rated .section-head{flex-direction:column;align-items:start;gap:14px}#chartTabs{gap:6px}#chartTabs button,#chartPager>*{padding:9px;font-size:13px}}

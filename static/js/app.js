@@ -241,12 +241,59 @@
     });
   }
 
+  async function initRankings(){
+    const node=id=>document.getElementById("chart"+id);
+    const tabs=[...node("Tabs").children], grid=node("Grid"), page=node("Page");
+    let limit=100,index=0;
+    const perPage=20;
+    function render(scroll=false){
+      const q=node("Search").value.toLowerCase().trim();
+      const list=films.slice(0,limit).filter(f=>f.title.toLowerCase().includes(q));
+      const offset=index*perPage, end=Math.min(offset+perPage,list.length);
+      node("Count").textContent=list.length?(offset+1)+"–"+end+" of "+list.length:"No matches in the Top "+limit;
+      grid.replaceChildren(...list.slice(offset,end).map(f=>{
+        const card=createMovieCard(f);
+        const rank=document.createElement("span");
+        rank.className="rankNumber";
+        rank.textContent="#"+f.rank;
+        card.firstElementChild.append(rank);
+        return card;
+      }));
+      page.replaceChildren();
+      for(let i=0;i<list.length;i+=perPage){
+        page.add(new Option((i+1)+"–"+Math.min(list.length,i+perPage),i/perPage));
+      }
+      page.value=index;
+      node("Pager").hidden=list.length<=perPage;
+      node("Prev").disabled=index===0;
+      node("Next").disabled=end===list.length;
+      if(scroll)document.getElementById("top-rated").scrollIntoView({block:"start"});
+    }
+    let films;
+    try{
+      const response=await fetch("/static/rankings.json");
+      films=(await response.json()).map((m,i)=>({...m,rank:i+1,description:"IMDb snapshot · "+m.rating+"/10 from "+m.votes.toLocaleString("en-IN")+" votes."}));
+    }catch{
+      node("Count").textContent="Couldn’t load rankings. Refresh to retry.";
+      return;
+    }
+    tabs.forEach((tab,i)=>tab.onclick=()=>{
+      limit=[100,200,500][i];index=0;
+      tabs.forEach(t=>{t.classList.toggle("active",t===tab);t.setAttribute("aria-pressed",String(t===tab));});
+      render();
+    });
+    node("Search").oninput=()=>{index=0;render();};
+    node("Prev").onclick=()=>{index--;render(true);};
+    node("Next").onclick=()=>{index++;render(true);};
+    page.onchange=()=>{index=Number(page.value);render(true);};
+    render();
+  }
+
   const mix = document.querySelector("#mix");
   const deck=document.querySelector("#deck"), historySet=new Set();
   const result=document.querySelector("#pick");
   let generation=0;
-  const pauseDeck=document.querySelector("#pauseDeck");
-  let paused=prefersReducedMotion,visible=false,frame=0,previous=0,particles=[];
+  let visible=false,frame=0,previous=0,particles=[];
   let width=0,height=0,size=0;
   const fullTurn=2*Math.PI;
   let phase=-Math.PI/2, radius=0;
@@ -269,37 +316,30 @@
   }
   function orbit(now){
     frame=0;
-    if(!visible||paused||!size||deck.hidden||deck.classList.contains("revealing"))return;
+    if(!visible||!size||deck.hidden||deck.classList.contains("revealing"))return;
     const dt=previous ? Math.min(250,now-previous) : 0;
     previous=now;
-    if(!particles.some(p=>p.hold)){
-      phase=(phase+dt*fullTurn/10600)%fullTurn;
-      positionRing();
-    }
+    phase=(phase+dt*fullTurn/10600)%fullTurn;
+    positionRing();
     frame=requestAnimationFrame(orbit);
   }
   function resumeDeck(){
     if(!frame){previous=0;frame=requestAnimationFrame(orbit);}
-    pauseDeck.textContent=paused?"Resume motion":"Pause motion";
   }
-  pauseDeck.onclick=()=>{paused=!paused;resumeDeck();};
   new ResizeObserver(layoutDeck).observe(deck);
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;resumeDeck();}).observe(deck);
 
   function deal(films,reveal){
     deck.replaceChildren();
     deck.hidden=false;
-    pauseDeck.hidden=false;
     deck.classList.remove("revealing");
     particles=Array.from({length:innerWidth<650?10:12},(_,i)=>{
       const card=document.createElement("button");
-      const p={card,hold:false};
+      const p={card};
+      card.onpointerdown=e=>card.setPointerCapture(e.pointerId);
       card.className="secret";
       card.innerHTML=`<span><b>✦</b><small>CINEMIND</small></span>`;
       card.setAttribute("aria-label","Pick mystery card "+(i+1));
-      card.onpointerdown=()=>p.hold=true;
-      card.onfocus=()=>p.hold=card.matches(":focus-visible");
-      card.onpointerup=card.onpointerleave=card.onpointercancel=card.onblur=()=>p.hold=false;
       card.onclick=()=>{
         if(!reveal){drawFilms(i);return;}
         const current=generation;
@@ -320,7 +360,7 @@
     resumeDeck();
   }
   function centerCard(card){
-    pauseDeck.hidden=true;
+    
     deck.classList.add("revealing");
     card.classList.add("chosen");
     result.textContent="Opening your pick…";
@@ -389,7 +429,7 @@
         if(current===generation)revealWinner(pool[preselected%pool.length]);
       }
     } catch { if(current===generation) result.textContent="Couldn’t load films. Try again."; }
-    finally {if(current===generation){mix.disabled=false; if(!deck.querySelector("button:enabled")){deck.hidden=true;pauseDeck.hidden=true;}}}
+    finally {if(current===generation){mix.disabled=false; if(!deck.querySelector("button:enabled")){deck.hidden=true;}}}
   };
 
   const guide=fetch("/static/film-guide.json").then(r=>r.json()).catch(()=>({}));
@@ -448,7 +488,7 @@
     let live=false;
     guide.then(data=>{
       const entry=data[film.toLowerCase()];
-      if(!entry){if(!live)showProviders([]);return;}
+      if(!entry){if(!live)showProviders([]);root.querySelector(".external").previousElementSibling.hidden=true;return;}
       if(!live)showProviders(entry.platforms,entry.rent,entry.url);
       const feed=root.querySelector(".external");
       for(const [author,excerpt] of entry.reviews){
@@ -1405,6 +1445,7 @@
   loadGenresAndLanguages();
   loadFeatured();
   loadCatalog();
+  initRankings();
   loadSectionCarousel("/api/cinema/tamil?limit=17", el.tamilGrid);
   loadSectionCarousel("/api/cinema/hollywood?limit=18", el.hollywoodGrid);
   loadSectionCarousel("/api/archive?limit=10", el.archiveGrid);
