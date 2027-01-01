@@ -70,6 +70,17 @@ def rank(movies, extras, query, genre, language, favorite, limit):
                             ai_explanation="Matching keywords: " + reason if reason else film["description"]))
     results.sort(key=lambda m: -m["similarity_score"])
     matches = [m for m in results if m["similarity_score"]]
+    mood = re.search(r"mood: ([^(|]+)", query.lower())
+    if mood:
+        genres = {
+            "happy": {"comedy","animation"}, "feel good": {"comedy","romance","animation"},
+            "romantic": {"romance"}, "emotional": {"drama","romance"},
+            "thriller": {"crime","thriller"}, "mystery": {"crime","thriller"},
+            "adventure": {"action","sci-fi","fantasy","animation"},
+        }.get(mood.group(1).strip(), set())
+        preferred = [m for m in results if m["genre"].lower() in genres]
+        if preferred:
+            matches = preferred
     if matches:
         return matches[:limit], "Ranked by matching themes and keywords in the CineMind catalog."
     if results:

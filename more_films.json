@@ -1,0 +1,194 @@
+[
+  {
+    "title": "Meiyazhagan",
+    "year": "2024",
+    "language": "Tamil",
+    "genre": "drama",
+    "language_code": "ta",
+    "description": "A wedding brings a man home to rediscover a forgotten friendship and nostalgic childhood memories."
+  },
+  {
+    "title": "Maharaja",
+    "year": "2024",
+    "language": "Tamil",
+    "genre": "thriller",
+    "language_code": "ta",
+    "description": "A barber's strange report of a missing bin hides a dark crime and a mystery of revenge."
+  },
+  {
+    "title": "Amaran",
+    "year": "2024",
+    "language": "Tamil",
+    "genre": "action",
+    "language_code": "ta",
+    "description": "A soldier and his wife face separation, love and sacrifice during a dangerous mission."
+  },
+  {
+    "title": "Thiruchitrambalam",
+    "year": "2022",
+    "language": "Tamil",
+    "genre": "romance",
+    "language_code": "ta",
+    "description": "An easygoing delivery driver looks for love while his closest friend helps him heal a family loss."
+  },
+  {
+    "title": "Jailer",
+    "year": "2023",
+    "language": "Tamil",
+    "genre": "action",
+    "language_code": "ta",
+    "description": "A retired prison officer faces a crime syndicate to protect his family."
+  },
+  {
+    "title": "Leo",
+    "year": "2023",
+    "language": "Tamil",
+    "genre": "action",
+    "language_code": "ta",
+    "description": "A cafe owner defends his family when a violent encounter exposes secrets about his past."
+  },
+  {
+    "title": "Oh My Kadavule",
+    "year": "2020",
+    "language": "Tamil",
+    "genre": "romance",
+    "language_code": "ta",
+    "description": "A second chance at marriage makes childhood friends reconsider love and friendship."
+  },
+  {
+    "title": "OK Kanmani",
+    "year": "2015",
+    "language": "Tamil",
+    "genre": "romance",
+    "language_code": "ta",
+    "description": "Two young professionals in Mumbai weigh career ambitions against a growing romance."
+  },
+  {
+    "title": "Premam",
+    "year": "2015",
+    "language": "Malayalam",
+    "genre": "romance",
+    "language_code": "ml",
+    "description": "Three chapters of first love, heartbreak and nostalgia follow a young man into adulthood."
+  },
+  {
+    "title": "Manjummel Boys",
+    "year": "2024",
+    "language": "Malayalam",
+    "genre": "thriller",
+    "language_code": "ml",
+    "description": "A group of friends on holiday risk their lives in a cave rescue adventure."
+  },
+  {
+    "title": "Kumbalangi Nights",
+    "year": "2019",
+    "language": "Malayalam",
+    "genre": "drama",
+    "language_code": "ml",
+    "description": "Four brothers in a fishing village learn to live together through love and family struggles."
+  },
+  {
+    "title": "Bangalore Days",
+    "year": "2014",
+    "language": "Malayalam",
+    "genre": "drama",
+    "language_code": "ml",
+    "description": "Three cousins discover love, freedom and friendship in a new city."
+  },
+  {
+    "title": "3 Idiots",
+    "year": "2009",
+    "language": "Hindi",
+    "genre": "comedy",
+    "language_code": "hi",
+    "description": "Two friends search for a former engineering classmate and revisit their funny college adventures."
+  },
+  {
+    "title": "Zindagi Na Milegi Dobara",
+    "year": "2011",
+    "language": "Hindi",
+    "genre": "drama",
+    "language_code": "hi",
+    "description": "Three friends on a road trip confront fears and discover joy in unexpected places."
+  },
+  {
+    "title": "RRR",
+    "year": "2022",
+    "language": "Telugu",
+    "genre": "action",
+    "language_code": "te",
+    "description": "Two men on opposing missions forge a friendship in an epic adventure set in colonial India."
+  },
+  {
+    "title": "Jersey",
+    "year": "2019",
+    "language": "Telugu",
+    "genre": "drama",
+    "language_code": "te",
+    "description": "A father returns to cricket to give his son a gift and reclaim his dream."
+  },
+  {
+    "title": "The Prestige",
+    "year": "2006",
+    "language": "English",
+    "genre": "thriller",
+    "language_code": "en",
+    "description": "Rival magicians turn a stage illusion into an obsession with dangerous secrets."
+  },
+  {
+    "title": "Knives Out",
+    "year": "2019",
+    "language": "English",
+    "genre": "thriller",
+    "language_code": "en",
+    "description": "A detective investigates a mysterious death in a wealthy family full of suspects."
+  },
+  {
+    "title": "The Notebook",
+    "year": "2004",
+    "language": "English",
+    "genre": "romance",
+    "language_code": "en",
+    "description": "An emotional story of first love, separation and memories shared across decades."
+  },
+  {
+    "title": "About Time",
+    "year": "2013",
+    "language": "English",
+    "genre": "romance",
+    "language_code": "en",
+    "description": "A young man uses time travel to explore love and appreciate ordinary family moments."
+  },
+  {
+    "title": "The Wild Robot",
+    "year": "2024",
+    "language": "English",
+    "genre": "animation",
+    "language_code": "en",
+    "description": "A stranded robot learns to raise a gosling in a wilderness survival adventure."
+  },
+  {
+    "title": "Soul",
+    "year": "2020",
+    "language": "English",
+    "genre": "animation",
+    "language_code": "en",
+    "description": "A jazz musician rediscovers the joy of everyday life on a musical journey."
+  },
+  {
+    "title": "Blade Runner 2049",
+    "year": "2049",
+    "language": "English",
+    "genre": "sci-Fi",
+    "language_code": "en",
+    "description": "A detective pursuing a buried secret questions his own memories in a future of artificial humans."
+  },
+  {
+    "title": "The Grand Budapest Hotel",
+    "year": "2014",
+    "language": "English",
+    "genre": "comedy",
+    "language_code": "en",
+    "description": "A hotel concierge and a young lobby boy race through a funny adventure involving a stolen painting."
+  }
+]

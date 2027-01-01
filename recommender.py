@@ -134,6 +134,15 @@ class MovieRecommenderService:
                             "language_code": lang_code,
                             "language": lang_name,
                         }
+        from catalog_match import THEMES
+        with open(os.path.join(BASE_DIR, "more_films.json"), encoding="utf8") as stream:
+            self.additional = json.load(stream)
+        for film in self.additional:
+            movies[film["title"]] = film
+        for film in TAMIL_CINEMA_TITLES + FEATURED_HERO_MOVIES:
+            title = film["title"]
+            movies.setdefault(title, dict(film, description=THEMES.get(title, title),
+                language_code={"Tamil":"ta","English":"en","Telugu":"te"}[film["language"]]))
         self.movies = movies
         self.documents = load_documents()
 
@@ -255,7 +264,7 @@ class MovieRecommenderService:
         return enriched
 
     def get_genres_and_languages(self):
-        genres = list(genre_files.keys())
+        genres = list(dict.fromkeys(m["genre"] for m in self.movies.values()))
         languages = ["English", "Tamil", "Malayalam", "Hindi", "Telugu"]
         return {"genres": genres, "languages": languages}
 
@@ -288,7 +297,7 @@ class MovieRecommenderService:
         }
 
     def get_tamil_cinema(self, limit=9):
-        enriched = self._enrich_batch(TAMIL_CINEMA_TITLES[:limit])
+        enriched = self._enrich_batch(([m for m in self.additional if m["language"]=="Tamil"] + TAMIL_CINEMA_TITLES)[:limit])
         return {
             "movies": enriched,
             "source": "omdb",
@@ -308,7 +317,8 @@ class MovieRecommenderService:
             "Arrival",
             "John Wick",
         ]
-        selected = [self.movies[t] for t in hollywood_titles if t in self.movies][:limit]
+        selected = ([m for m in self.additional if m["language"]=="English"] +
+                    [self.movies[t] for t in hollywood_titles if t in self.movies])[:limit]
         enriched = self._enrich_batch(selected)
         return {
             "movies": enriched,

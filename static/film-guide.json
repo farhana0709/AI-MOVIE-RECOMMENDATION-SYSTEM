@@ -894,5 +894,365 @@
       ]
     ],
     "source": "https://www.rottentomatoes.com/m/soorarai_pottru"
+  },
+  "meiyazhagan": {
+    "platforms": [
+      "Netflix"
+    ],
+    "rent": false,
+    "url": "https://www.justwatch.com/in/movie/meiyazhagan",
+    "reviews": [
+      [
+        "Ragavendra Kumar",
+        "Slow moving but very Emotional and nostalgic!!!"
+      ]
+    ],
+    "source": "https://www.rottentomatoes.com/m/meiyazhagan"
+  },
+  "maharaja": {
+    "platforms": [
+      "Netflix"
+    ],
+    "rent": false,
+    "url": "https://www.justwatch.com/in/movie/maharaja-2024",
+    "reviews": [
+      [
+        "winash",
+        "Great story, and an amazing screenplay!"
+      ]
+    ],
+    "source": "https://www.rottentomatoes.com/m/maharaja_2024"
+  },
+  "amaran": {
+    "platforms": [
+      "Netflix"
+    ],
+    "rent": false,
+    "url": "https://www.justwatch.com/in/movie/amaran-2024",
+    "reviews": [
+      [
+        "Bhavana N",
+        "Feel good movie, very good acting…"
+      ]
+    ],
+    "source": "https://www.rottentomatoes.com/m/amaran_2024"
+  },
+  "thiruchitrambalam": {
+    "platforms": [
+      "Prime Video",
+      "Sun NXT"
+    ],
+    "rent": false,
+    "url": "https://www.justwatch.com/in/movie/thiruchitrambalam",
+    "reviews": [
+      [
+        "Waniya S",
+        "CUTE! And the character development was done so GOOD!"
+      ]
+    ],
+    "source": "https://www.rottentomatoes.com/m/thiruchitrambalam"
+  },
+  "jailer": {
+    "platforms": [
+      "Prime Video",
+      "Sun NXT",
+      "Vi Movies & TV"
+    ],
+    "rent": false,
+    "url": "https://www.justwatch.com/in/movie/jailer",
+    "reviews": [
+      [
+        "Kathirgamanathan K",
+        "Thalaivar is back, Nelson super"
+      ]
+    ],
+    "source": "https://www.rottentomatoes.com/m/jailer"
+  },
+  "leo": {
+    "platforms": [
+      "Netflix"
+    ],
+    "rent": false,
+    "url": "https://www.justwatch.com/in/movie/leo-2023",
+    "reviews": [
+      [
+        "Avinash",
+        "Anirudh BGM is elevating the movie and giving goosebumps."
+      ]
+    ],
+    "source": "https://www.rottentomatoes.com/m/leo_2023_2"
+  },
+  "oh my kadavule": {
+    "platforms": [
+      "ZEE5",
+      "SonyLIV",
+      "ManoramaMax",
+      "Vi Movies & TV"
+    ],
+    "rent": false,
+    "url": "https://www.justwatch.com/in/movie/oh-my-kadavule",
+    "reviews": [
+      [
+        "Nikhil K",
+        "The central concept of this film is intriguing."
+      ]
+    ],
+    "source": "https://www.rottentomatoes.com/m/oh_my_kadavule"
+  },
+  "ok kanmani": {
+    "platforms": [
+      "JioHotstar",
+      "Prime Video",
+      "ZEE5",
+      "ManoramaMax",
+      "Vi Movies & TV"
+    ],
+    "rent": false,
+    "url": "https://www.justwatch.com/in/movie/ok-kanmani",
+    "reviews": [
+      [
+        "Audience review",
+        "This film tells us about the modern take on relationships…"
+      ]
+    ],
+    "source": "https://www.rottentomatoes.com/m/ok_kanmani"
+  },
+  "premam": {
+    "platforms": [
+      "JioHotstar",
+      "Vi Movies & TV"
+    ],
+    "rent": false,
+    "url": "https://www.justwatch.com/in/movie/premam",
+    "reviews": [
+      [
+        "Adarsh T",
+        "Premam’ is a delightful entertainer with Nivin Pauly in the lead."
+      ]
+    ],
+    "source": "https://www.rottentomatoes.com/m/premam_2015"
+  },
+  "manjummel boys": {
+    "platforms": [
+      "JioHotstar"
+    ],
+    "rent": false,
+    "url": "https://www.justwatch.com/in/movie/manjummel-boys",
+    "reviews": [
+      [
+        "Sri",
+        "Great movie, acting and direction!"
+      ]
+    ],
+    "source": "https://www.rottentomatoes.com/m/manjummel_boys"
+  },
+  "kumbalangi nights": {
+    "platforms": [
+      "Prime Video"
+    ],
+    "rent": false,
+    "url": "https://www.justwatch.com/in/movie/kumbalangi-nights",
+    "reviews": [
+      [
+        "Calvin O",
+        "I tried to follow up but the more I did the more I felt sleepy"
+      ]
+    ],
+    "source": "https://www.rottentomatoes.com/m/kumbalangi_nights"
+  },
+  "bangalore days": {
+    "platforms": [
+      "JioHotstar",
+      "Prime Video"
+    ],
+    "rent": false,
+    "url": "https://www.justwatch.com/in/movie/bangalore-days",
+    "reviews": [
+      [
+        "Audience review",
+        "One among the best Malayalam films ever made!"
+      ]
+    ],
+    "source": "https://www.rottentomatoes.com/m/bangalore_days"
+  },
+  "3 idiots": {
+    "platforms": [
+      "JioHotstar"
+    ],
+    "rent": false,
+    "url": "https://www.justwatch.com/in/movie/3-idiots",
+    "reviews": [
+      [
+        "Kush K",
+        "The best film I've ever seen. Full of comedy."
+      ]
+    ],
+    "source": "https://www.rottentomatoes.com/m/3_idiots"
+  },
+  "zindagi na milegi dobara": {
+    "platforms": [
+      "Netflix"
+    ],
+    "rent": false,
+    "url": "https://www.justwatch.com/in/movie/zindagi-na-milegi-dobara",
+    "reviews": [
+      [
+        "R T",
+        "One of the best feel-good movies ever made."
+      ]
+    ],
+    "source": "https://www.rottentomatoes.com/m/zindagi_na_milegi_dobara"
+  },
+  "rrr": {
+    "platforms": [
+      "Netflix",
+      "ZEE5",
+      "Vi Movies & TV"
+    ],
+    "rent": false,
+    "url": "https://www.justwatch.com/in/movie/roudram-ranam-rudhiram",
+    "reviews": [
+      [
+        "LZh",
+        "Energetic, Emotional, and Entertaining!!!"
+      ]
+    ],
+    "source": "https://www.rottentomatoes.com/m/rrr"
+  },
+  "jersey": {
+    "platforms": [
+      "JioHotstar",
+      "Sun NXT",
+      "ZEE5",
+      "Vi Movies & TV"
+    ],
+    "rent": false,
+    "url": "https://www.justwatch.com/in/movie/jersey",
+    "reviews": [
+      [
+        "Priyan B",
+        "Nani's career best film."
+      ]
+    ],
+    "source": "https://www.rottentomatoes.com/m/jersey"
+  },
+  "the prestige": {
+    "platforms": [
+      "Netflix"
+    ],
+    "rent": false,
+    "url": "https://www.justwatch.com/in/movie/the-prestige",
+    "reviews": [
+      [
+        "Brandon B",
+        "Masterpiece"
+      ]
+    ],
+    "source": "https://www.rottentomatoes.com/m/prestige"
+  },
+  "knives out": {
+    "platforms": [
+      "Lionsgate Play"
+    ],
+    "rent": false,
+    "url": "https://www.justwatch.com/in/movie/knives-out",
+    "reviews": [
+      [
+        "matthew h",
+        "it was fun."
+      ]
+    ],
+    "source": "https://www.rottentomatoes.com/m/knives_out"
+  },
+  "the notebook": {
+    "platforms": [
+      "Amazon Video"
+    ],
+    "rent": true,
+    "url": "https://www.justwatch.com/in/movie/the-notebook",
+    "reviews": [
+      [
+        "Damian",
+        "Absolute classic. Would recommend to any & everyone"
+      ]
+    ],
+    "source": "https://www.rottentomatoes.com/m/notebook"
+  },
+  "about time": {
+    "platforms": [
+      "JioHotstar",
+      "Vi Movies & TV"
+    ],
+    "rent": false,
+    "url": "https://www.justwatch.com/in/movie/about-time",
+    "reviews": [
+      [
+        "Johnathan S",
+        "I absolutely love this movie."
+      ]
+    ],
+    "source": "https://www.rottentomatoes.com/m/about_time"
+  },
+  "the wild robot": {
+    "platforms": [
+      "JioHotstar",
+      "ZEE5",
+      "Vi Movies & TV"
+    ],
+    "rent": false,
+    "url": "https://www.justwatch.com/in/movie/the-wild-robot",
+    "reviews": [
+      [
+        "Chad W",
+        "An instant classic animated/digital or otherwise."
+      ]
+    ],
+    "source": "https://www.rottentomatoes.com/m/the_wild_robot"
+  },
+  "soul": {
+    "platforms": [
+      "JioHotstar",
+      "Vi Movies & TV"
+    ],
+    "rent": false,
+    "url": "https://www.justwatch.com/in/movie/soul",
+    "reviews": [
+      [
+        "John Roy M",
+        "The message of this movie is so beautiful and they nailed that perfectly."
+      ]
+    ],
+    "source": "https://www.rottentomatoes.com/m/soul_2020"
+  },
+  "blade runner 2049": {
+    "platforms": [
+      "JioHotstar",
+      "Prime Video",
+      "SonyLIV",
+      "Vi Movies & TV"
+    ],
+    "rent": false,
+    "url": "https://www.justwatch.com/in/movie/blade-runner-2049",
+    "reviews": [
+      [
+        "Thomas C",
+        "Amazing in-theater. A must-see for cyberpunk aficionados."
+      ]
+    ],
+    "source": "https://www.rottentomatoes.com/m/blade_runner_2049"
+  },
+  "the grand budapest hotel": {
+    "platforms": [
+      "JioHotstar"
+    ],
+    "rent": false,
+    "url": "https://www.justwatch.com/in/movie/the-grand-budapest-hotel",
+    "reviews": [
+      [
+        "Catherine H",
+        "An absolutely phenomenal movie."
+      ]
+    ],
+    "source": "https://www.rottentomatoes.com/m/the_grand_budapest_hotel"
   }
 }

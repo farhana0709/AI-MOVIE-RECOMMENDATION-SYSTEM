@@ -243,39 +243,71 @@
 
   const mix = document.querySelector("#mix");
   const deck=document.querySelector("#deck"), historySet=new Set();
+  const result=document.querySelector("#pick");
+  let generation=0;
   function deal(films, reveal){
+    const n=films.length;
+    const shuffled=Array.from({length:n},(_,i)=>i);
+    for(let i=n-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];
+    }
     deck.replaceChildren();
+    deck.hidden=false;
+    deck.classList.remove("revealing");
     films.forEach((film,i)=>{
-      const card=document.createElement("button");
+      const pos=shuffled[i],card=document.createElement("button");
+      const jitter=amount=>(Math.random()-.5)*amount;
+      const topCount=Math.ceil(n/2),bottom=pos>=topCount;
+      const cols=bottom?n-topCount:topCount;
+      const col=bottom?pos-topCount:pos;
+      const x=(pos-(n-1)/2)*19+jitter(3);
+      const y=n===1?0:jitter(32);
       card.className="secret";
-      card.style.setProperty("--i",i-(films.length-1)/2);
-      card.innerHTML="<span>✦</span>";
-      card.disabled=!reveal;
+      card.type="button";
+      card.style.cssText=`--x:${x}%;--y:${y}%;--sx:${(col-(cols-1)/2)*30+jitter(3)}%;--sy:${n===1?0:(bottom?23:-23)+jitter(4)}%;--spin:${jitter(23)}deg;--delay:${i*68}ms`;
+      card.innerHTML='<span><b>✦</b><small>CINEMIND</small></span>';
       card.setAttribute("aria-label","Reveal card "+(i+1));
       card.onclick=()=>{
-        if(!reveal)return;
+        if(!reveal){drawFilms(i);return;}
+        const current=generation;
         deck.querySelectorAll("button").forEach(c=>c.disabled=true);
+        mix.disabled=true;
         card.classList.add("chosen");
         deck.classList.add("revealing");
-        setTimeout(()=>{deck.hidden=true;deck.classList.remove("revealing");reveal(film);},prefersReducedMotion?0:360);
+        result.textContent="Opening your pick…";
+        setTimeout(()=>{
+          if(generation!==current)return;
+          deck.hidden=true;
+          reveal(film);
+          mix.disabled=false;
+        },prefersReducedMotion?0:660);
       };
       deck.append(card);
     });
   }
-  deal(Array(5).fill(null));
-  mix.onclick = async () => {
-    const result = document.querySelector("#pick");
+  function resetDeck(){
+    generation++;
+    mix.disabled=false;
+    result.textContent="Choose a mood or tap any card for a surprise.";
+    deal(Array(5).fill(null));
+  }
+  resetDeck();
+  mix.onclick = () => drawFilms();
+  async function drawFilms(preselected) {
+    const current=++generation;
     mix.disabled = true;
-    deck.hidden=false;deal(Array(5).fill(null));
+    deal(Array(5).fill(null)); deck.querySelectorAll("button").forEach(c=>c.disabled=true);
     result.textContent = "Shuffling films…";
     try {
       const [response] = await Promise.all([
         fetch("/api/recommend",{method:"POST", headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({mood:state.activeMood || el.moodGrid.children[Math.floor(Math.random()*el.moodGrid.children.length)].dataset.mood,language:el.aiLanguageSelect.value,genre:el.aiGenreSelect.value,top_k:6})}),
-        new Promise(resolve=>setTimeout(resolve,prefersReducedMotion?0:1400))
+          body:JSON.stringify({mood:state.activeMood || el.moodGrid.children[Math.floor(Math.random()*el.moodGrid.children.length)].dataset.mood,language:el.aiLanguageSelect.value,genre:el.aiGenreSelect.value,top_k:10})}),
+        new Promise(resolve=>setTimeout(resolve,prefersReducedMotion?0:650))
       ]);
       if(!response.ok) throw Error();
       const films = (await response.json()).recommendations;
+      if(current!==generation)return;
       if(!films.length){result.textContent="Try another genre or language."; return;}
       if(films.every(m=>historySet.has(m.title))) historySet.clear();
       const pool=films.filter(m=>!historySet.has(m.title));
@@ -283,8 +315,8 @@
         const j=Math.floor(Math.random()*(i+1));
         [pool[i],pool[j]]=[pool[j],pool[i]];
       }
-      result.textContent="Select a card";
-      deal(pool.slice(0,5),win=>{
+      result.textContent="Pick any card";mix.textContent="Shuffle again";
+      const revealWinner=win=>{
       historySet.add(win.title);
       result.replaceChildren(createMovieCard(win));
       const show = document.createElement("button");
@@ -304,9 +336,17 @@
       result.append(show);
       if(!prefersReducedMotion) result.animate([{opacity:0,transform:"perspective(800px) rotateY(-90deg)"},{opacity:1,transform:"none"}],{duration:500,easing:"ease-out"});
       mix.textContent="Pick another";
-      });
-    } catch { result.textContent="Couldn’t load films. Try again."; }
-    finally {mix.disabled=false; if(!deck.querySelector("button:enabled"))deck.hidden=true;}
+      };
+      if(preselected===undefined)deal(pool.slice(0,5),revealWinner);
+      else {
+        const card=deck.children[preselected];
+        card.classList.add("chosen");
+        deck.classList.add("revealing");
+        if(!prefersReducedMotion)await new Promise(resolve=>setTimeout(resolve,660));
+        if(current===generation)revealWinner(pool[preselected%pool.length]);
+      }
+    } catch { if(current===generation) result.textContent="Couldn’t load films. Try again."; }
+    finally {if(current===generation){mix.disabled=false; if(!deck.querySelector("button:enabled"))deck.hidden=true;}}
   };
 
   const guide=fetch("/static/film-guide.json").then(r=>r.json()).catch(()=>({}));
@@ -535,9 +575,9 @@
     const spacingX = isNarrow ? 54 : window.innerWidth < 1080 ? 72 : 88;
 
     const baseX = offset * spacingX;
-    const baseY = absOff * absOff * 8;
+    const baseY = absOff * absOff * 8 - Math.sin(Math.min(1,absOff)*Math.PI)*16;
     const baseZ = -absOff * 85;
-    const baseRotZ = offset * 6.5;
+    const baseRotZ = offset * 7 + Math.sin(offset*Math.PI)*4;
     const baseRotY = offset * -10;
     const baseScale = Math.max(0.7, 1.06 - absOff * 0.11);
 
@@ -588,6 +628,11 @@
     state.heroCenterIndex = ((state.heroCenterIndex + delta) % len + len) % len;
     updateHeroTransforms();
     syncHeroBackground(state.featured[state.heroCenterIndex]);
+    if(delta && !prefersReducedMotion){
+      const front=el.heroFan.children[state.heroCenterIndex]?.querySelector(".hero-card-tilt");
+      front?.animate([{scale:".95",translate:"0 4px"},{scale:"1.025",translate:"0 -6px",offset:.66},{scale:"1",translate:"0 0"}],{duration:490,easing:"ease-out"});
+      el.heroActiveSub.animate([{opacity:0,transform:"translateY(6px)"},{opacity:1,transform:"none"}],{duration:380});
+    }
   }
 
   function buildHeroGallery(movies) {
@@ -637,9 +682,7 @@
       tiltCard.addEventListener("click", (e) => {
         if (e.target.closest(".js-hero-wl")) return;
         if (idx !== state.heroCenterIndex && !e.target.closest(".js-hero-details")) {
-          state.heroCenterIndex = idx;
-          updateHeroTransforms();
-          syncHeroBackground(movie);
+          shiftHeroIndex(idx-state.heroCenterIndex);
         } else {
           if(!preview(e,slot)) openMovieModal(movie, tiltCard);
         }
@@ -1241,7 +1284,7 @@
     pill.addEventListener("click", () => {
       const mood = pill.dataset.mood;
       if (state.activeMood === mood) {
-        state.activeMood = null; mix.textContent="Shuffle films";
+        state.activeMood = null; resetDeck(); mix.textContent="Shuffle films";
         pill.classList.remove("active");
         el.clearMoodBtn.classList.add("hidden");
         return;
@@ -1251,12 +1294,13 @@
       state.activeMood = mood;
       el.clearMoodBtn.classList.remove("hidden");
       mix.textContent="Shuffle · "+mood;
+      mix.click();
       document.querySelector(".mixer").scrollIntoView({block:"center",behavior:prefersReducedMotion?"auto":"smooth"});
     });
   });
 
   el.clearMoodBtn.addEventListener("click", () => {
-    state.activeMood = null; mix.textContent="Shuffle films";
+    state.activeMood = null; resetDeck(); mix.textContent="Shuffle films";
     el.moodGrid.querySelectorAll(".mood-pill").forEach((p) => p.classList.remove("active"));
     el.clearMoodBtn.classList.add("hidden");
   });
@@ -1318,7 +1362,7 @@
   loadGenresAndLanguages();
   loadFeatured();
   loadCatalog();
-  loadSectionCarousel("/api/cinema/tamil?limit=9", el.tamilGrid);
-  loadSectionCarousel("/api/cinema/hollywood?limit=10", el.hollywoodGrid);
+  loadSectionCarousel("/api/cinema/tamil?limit=17", el.tamilGrid);
+  loadSectionCarousel("/api/cinema/hollywood?limit=18", el.hollywoodGrid);
   loadSectionCarousel("/api/archive?limit=10", el.archiveGrid);
 })();
