@@ -7,7 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='4' fill='%2308090B'/%3E%3Ccircle cx='12' cy='12' r='6' fill='none' stroke='%23E63946' stroke-width='2'/%3E%3Cpolygon points='10.5,9.5 15,12 10.5,14.5' fill='%23F5F2ED'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
 </head>
 <body>
@@ -200,13 +200,14 @@
         <div class="section-head">
           <div>
             <h2 class="section-heading">Discover by Mood</h2>
-            <p class="section-sub">Choose a mood, then mix the films for a surprise.</p>
+            <p class="section-sub">Choose a mood and reveal a hidden film.</p>
           </div>
           <button type="button" class="btn-subtle hidden" id="clearMoodBtn">Clear selection</button>
         </div>
 
-        <div class="mixer"><div><div id="bowl" aria-hidden="true"></div><button class="btn-discover" id="mix" type="button">Mix my movies</button></div>
-<div id="pick" aria-live="polite">Your surprise film will appear here.</div></div>
+        <div class="mixer"><h3>Tonight’s Mystery Pick</h3>
+<div id="deck"></div><div id="pick" aria-live="polite">Choose a mood below or draw from any mood.</div>
+<button class="btn-discover" type="button" id="mix">Shuffle films</button></div>
 <div class="mood-grid" id="moodGrid">
           <button type="button" class="mood-pill" data-mood="happy">
             <span class="mood-name">Happy</span>
@@ -344,7 +345,7 @@
         <span class="brand-wordmark">CineMind</span>
         <span class="footer-tagline">Every mood has a story.</span>
       </div>
-      <p class="footer-note">Catalog matching with optional Ollama AI · Movie data from OMDb.</p>
+      <p class="footer-note">Catalog matching with optional Ollama AI · Movie data from OMDb. Streaming data by JustWatch via TMDB.</p>
     </div>
   </footer>
 

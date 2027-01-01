@@ -242,20 +242,32 @@
   }
 
   const mix = document.querySelector("#mix");
-  const bowl = document.querySelector("#bowl");
-  for (let i=0; i<22; i++) {
-    const ball = document.createElement("i");
-    const row = Math.floor(i/6);
-    ball.style.cssText = `left:${(i%6)*15+2+row%2*5}%;bottom:${row*16+4+Math.sin(i*4)*4}%;--tone:${["#fa7187","#69e3d0","#ffce67","#a59bfc","#ffa999"][i%5]};--delay:-${i*87}ms`;
-    ball.textContent = String(i+1).padStart(2,"0");
-    bowl.append(ball);
+  const deck=document.querySelector("#deck"), historySet=new Set();
+  function deal(films, reveal){
+    deck.replaceChildren();
+    films.forEach((film,i)=>{
+      const card=document.createElement("button");
+      card.className="secret";
+      card.style.setProperty("--i",i-(films.length-1)/2);
+      card.innerHTML="<span>✦</span>";
+      card.disabled=!reveal;
+      card.setAttribute("aria-label","Reveal card "+(i+1));
+      card.onclick=()=>{
+        if(!reveal)return;
+        deck.querySelectorAll("button").forEach(c=>c.disabled=true);
+        card.classList.add("chosen");
+        deck.classList.add("revealing");
+        setTimeout(()=>{deck.hidden=true;deck.classList.remove("revealing");reveal(film);},prefersReducedMotion?0:360);
+      };
+      deck.append(card);
+    });
   }
-  let lastPick = "";
+  deal(Array(5).fill(null));
   mix.onclick = async () => {
     const result = document.querySelector("#pick");
     mix.disabled = true;
-    bowl.classList.add("mixing");
-    result.textContent = "Mixing your films…";
+    deck.hidden=false;deal(Array(5).fill(null));
+    result.textContent = "Shuffling films…";
     try {
       const [response] = await Promise.all([
         fetch("/api/recommend",{method:"POST", headers:{"Content-Type":"application/json"},
@@ -265,9 +277,15 @@
       if(!response.ok) throw Error();
       const films = (await response.json()).recommendations;
       if(!films.length){result.textContent="Try another genre or language."; return;}
-      const pool = films.filter(m=>m.title!==lastPick);
-      const win = pool.length ? pool[Math.floor(Math.random()*pool.length)] : films[0];
-      lastPick=win.title;
+      if(films.every(m=>historySet.has(m.title))) historySet.clear();
+      const pool=films.filter(m=>!historySet.has(m.title));
+      for(let i=pool.length-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1));
+        [pool[i],pool[j]]=[pool[j],pool[i]];
+      }
+      result.textContent="Select a card";
+      deal(pool.slice(0,5),win=>{
+      historySet.add(win.title);
       result.replaceChildren(createMovieCard(win));
       const show = document.createElement("button");
       show.className="btn-subtle";
@@ -284,10 +302,11 @@
         el.resultsSection.scrollIntoView({block:"start"});
       };
       result.append(show);
-      if(!prefersReducedMotion) result.animate([{opacity:0,transform:"translateY(18px) scale(.86) rotate(-5deg)"},{opacity:1,transform:"none"}],{duration:500,easing:"ease-out"});
-      mix.textContent="Mix again";
+      if(!prefersReducedMotion) result.animate([{opacity:0,transform:"perspective(800px) rotateY(-90deg)"},{opacity:1,transform:"none"}],{duration:500,easing:"ease-out"});
+      mix.textContent="Pick another";
+      });
     } catch { result.textContent="Couldn’t load films. Try again."; }
-    finally {mix.disabled=false; bowl.classList.remove("mixing");}
+    finally {mix.disabled=false; if(!deck.querySelector("button:enabled"))deck.hidden=true;}
   };
 
   function filmExtras(movie) {
@@ -298,8 +317,8 @@
     root.innerHTML=`
       <div class="people">${[["Cast",movie.actors],["Director",movie.director],["Screenplay / story",movie.writer]].filter(x=>x[1]).map(([role,name])=>`<p><b>${role}</b> ${esc(name)}</p>`).join("")}</div>
       <button type="button" class="btn-subtle watched"></button>
-      <h3>Where to watch · India</h3><div class="providers"></div>
-      <a href="https://www.justwatch.com/in/search?q=${encodeURIComponent(film)}" target="_blank" rel="noopener noreferrer">Check availability on JustWatch ↗</a>
+      <div class="personal"><button class="btn-subtle fav"></button><div class="stars"></div></div>
+      <h3>Available on</h3><div class="providers" aria-label="Streaming in India">Availability unknown</div>
       <details><summary>Community comments</summary>
       <form><textarea required maxlength="350" placeholder="Share your thoughts without personal details" aria-label="Public comment"></textarea>
       <label><input type="checkbox"> Contains spoilers</label> <button class="btn-subtle">Post publicly</button></form>
@@ -309,26 +328,24 @@
     const drawSeen=()=>seen.textContent=localStorage.getItem(key)?"✓ Watched":"Mark watched";
     drawSeen();
     seen.onclick=()=>{if(localStorage.getItem(key))localStorage.removeItem(key);else localStorage.setItem(key,"yes");drawSeen();};
-    const listings={
-      "96":["96","SonyLIV, Sun NXT, ManoramaMAX"],
-      "Vikram":["vikram-2021","Vi Movies & TV, JioHotstar (with ads)"],
-      "Sita Ramam":["sita-ramam","Prime Video, JioHotstar (with ads)"],
-      "Dune":["dune-2021","Netflix, Prime Video"],
-      "Inception":["inception","Netflix, Prime Video, JioHotstar"],
-      "Interstellar":["interstellar","Netflix, Prime Video, JioHotstar"]
-    };
-    if(Object.hasOwn(listings,film)){
-      const [slug, platforms]=listings[film];
-      root.querySelector(".providers").textContent=platforms+" · JustWatch snapshot, 1 Jan 2027";
-      root.querySelector("a").href="https://www.justwatch.com/in/movie/"+slug;
+    const fav=root.querySelector(".fav"), rating=root.querySelector(".stars");
+    function draw(){
+      fav.textContent=localStorage["fav:"+film]?"♥ Favourite":"♡ Favourite";
+      [...rating.children].forEach((star,i)=>star.classList.toggle("gold",i<Number(localStorage["stars:"+film])));
     }
+    fav.onclick=()=>{const k="fav:"+film;if(localStorage[k])localStorage.removeItem(k);else localStorage[k]="1";draw();};
+    for(let i=1;i<=5;i++){
+      const star=document.createElement("button");
+      star.textContent="★"; star.setAttribute("aria-label","Rate "+i+" stars");
+      star.onclick=()=>{const k="stars:"+film;localStorage[k]=Number(localStorage[k])===i?0:i;draw();};
+      rating.append(star);
+    }
+    draw();
     if(movie.imdb_id) fetch("/api/watch/"+encodeURIComponent(movie.imdb_id)).then(r=>r.json()).then(data=>{
+      const names=new Set(["Subscription","Free","With ads"].flatMap(k=>data[k]||[]));
       const box=root.querySelector(".providers");
-      if(Object.keys(data).length)box.replaceChildren();
-      for(const [kind,names] of Object.entries(data)){
-        const line=document.createElement("p"); line.textContent=kind+" · "+names.join(", "); box.append(line);
-      }
-      if(box.children.length) box.append("Streaming data by JustWatch via TMDB. ");
+      if(names.size) box.replaceChildren();
+      names.forEach(name=>{const badge=document.createElement("span");badge.className="modal-badge";badge.textContent=name;box.append(badge);});
     }).catch(()=>{});
     const form=root.querySelector("form"), notes=root.querySelector(".notes"), info=root.querySelector("[role=status]");
     async function load(body) {
@@ -470,6 +487,7 @@
     el.heroAmbient.style.background = `radial-gradient(circle at 68% 45%, ${tint}, transparent 58%)`;
 
     el.heroActiveTitle.textContent = movie.title;
+    if(!prefersReducedMotion)el.heroActiveTitle.animate([{clipPath:"inset(100% 0 0)",transform:"translateY(10px)"},{clipPath:"inset(0)",transform:"none"}],{duration:380});
     const sub = [movie.year, movie.genre, movie.rating ? `★ ${movie.rating}` : null].filter(Boolean).join(" · ");
     el.heroActiveSub.textContent = sub;
   }
@@ -499,6 +517,7 @@
     };
   }
 
+  let displacement=0;
   function updateHeroTransforms() {
     const dots=document.getElementById("filmDots");
     if(dots.dataset.index!==String(state.heroCenterIndex)){
@@ -514,35 +533,16 @@
       if (offset > Math.floor(count / 2)) offset -= count;
       if (offset < -Math.floor(count / 2)) offset += count;
 
-      const isHovered = state.hoveredHeroIndex === idx;
-      const spec = computeFanTransform(offset, state.currNX, state.currNY);
-      slot.style.zIndex = String(isHovered ? 40 : spec.zIndex);
-      slot.style.transform = spec.transform;
-      slot.classList.toggle("is-dimmed", state.hoveredHeroIndex !== null && !isHovered);
+      offset+=displacement;
+      if(offset>count/2)offset-=count;
+      if(offset<-count/2)offset+=count;
+      const spec=computeFanTransform(offset,0,0);
+      slot.style.zIndex=String(Math.round(spec.zIndex*10));
+      slot.style.transform=spec.transform;
+      slot.style.opacity=String(Math.max(0,Math.min(1,3-Math.abs(offset))));
+      slot.style.pointerEvents=Math.abs(offset)>2?"none":"";
+      slot.inert=Math.abs(offset)>2;
     });
-  }
-
-  function startHeroAnimationLoop() {
-    if (state.rafId) return;
-    const stiffness = 0.085;
-    const damping = 0.78;
-
-    const tick = () => {
-      if (state.heroVisible && !prefersReducedMotion) {
-        const dx = state.targetNX - state.currNX;
-        const dy = state.targetNY - state.currNY;
-        state.velNX = (state.velNX + dx * stiffness) * damping;
-        state.velNY = (state.velNY + dy * stiffness) * damping;
-        state.currNX += state.velNX;
-        state.currNY += state.velNY;
-
-        if (Math.abs(dx) > 0.0005 || Math.abs(dy) > 0.0005 || Math.abs(state.velNX) > 0.0005 || Math.abs(state.velNY) > 0.0005) {
-          updateHeroTransforms();
-        }
-      }
-      state.rafId = requestAnimationFrame(tick);
-    };
-    state.rafId = requestAnimationFrame(tick);
   }
 
   function shiftHeroIndex(delta) {
@@ -597,18 +597,6 @@
       wirePosterImage(tiltCard, movie);
       attachCardTiltAndGlare(tiltCard);
 
-      slot.addEventListener("pointerenter", () => {
-        state.hoveredHeroIndex = idx;
-        updateHeroTransforms();
-        syncHeroBackground(movie);
-      });
-
-      slot.addEventListener("pointerleave", () => {
-        state.hoveredHeroIndex = null;
-        updateHeroTransforms();
-        syncHeroBackground(state.featured[state.heroCenterIndex]);
-      });
-
       tiltCard.addEventListener("click", (e) => {
         if (e.target.closest(".js-hero-wl")) return;
         if (idx !== state.heroCenterIndex && !e.target.closest(".js-hero-details")) {
@@ -634,7 +622,7 @@
 
     updateHeroTransforms();
     syncHeroBackground(state.featured[state.heroCenterIndex]);
-    startHeroAnimationLoop();
+
 
     // Staggered entrance for hero floating cards
     if (window.gsap && !prefersReducedMotion) {
@@ -647,31 +635,51 @@
   }
 
   function initHeroInteractions() {
-    if (!isTouchDevice && !prefersReducedMotion) {
-      el.hero.addEventListener("pointermove", (e) => {
-        const rect = el.hero.getBoundingClientRect();
-        state.targetNX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
-        state.targetNY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
-      });
-      el.hero.addEventListener("pointerleave", () => {
-        state.targetNX = 0;
-        state.targetNY = 0;
-      });
-    }
-
-    // Coverflow drag & swipe on heroStage
-    let dragStartX = null;
-    el.heroStage.addEventListener("pointerdown", (e) => {
-      dragStartX = e.clientX;
-    });
-    window.addEventListener("pointerup", (e) => {
-      if (dragStartX === null) return;
-      const diff = e.clientX - dragStartX;
-      dragStartX = null;
-      if (Math.abs(diff) > 45) {
-        shiftHeroIndex(diff < 0 ? 1 : -1);
+    const stage=el.heroStage;
+    let drag,blocked=0,wheel=0,lastWheel=0;
+    stage.tabIndex=0;
+    stage.setAttribute("aria-label","Featured films. Swipe or use left and right keys.");
+    stage.ondragstart=()=>false;
+    stage.onpointerdown=e=>{
+      if(e.button||!e.isPrimary||e.target.closest("button"))return;
+      blocked=0;
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp};
+    };
+    stage.onpointermove=e=>{
+      if(!drag||drag.id!==e.pointerId)return;
+      const dx=e.clientX-drag.x;
+      if(!drag.moved){
+        if(Math.abs(dx)<7)return;
+        if(Math.abs(dx)<Math.abs(e.clientY-drag.y)){drag=null;return;}
+        drag.moved=true;
+        stage.setPointerCapture(e.pointerId);
+        stage.classList.add("moving");
       }
-    });
+      displacement=Math.max(-1,Math.min(1,dx/(innerWidth<640?54:innerWidth<1080?72:88)));
+      updateHeroTransforms();
+    };
+    stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=e=>{
+      if(!drag||drag.id!==e.pointerId)return;
+      const {moved,t,x}=drag;
+      drag=null;
+      if(!moved)return;
+      blocked=performance.now()+300;
+      const speed=Math.abs(e.clientX-x)/Math.max(1,e.timeStamp-t);
+      const step=e.type==="pointerup"&&(Math.abs(displacement)>.42||speed>.4)?-Math.sign(displacement):0;
+      displacement=0;stage.classList.remove("moving");
+      shiftHeroIndex(step);
+    };
+    stage.addEventListener("click",e=>{if(performance.now()<blocked){e.preventDefault();e.stopPropagation();}},true);
+    stage.onkeydown=e=>{
+      if(["ArrowLeft","ArrowRight"].includes(e.key)){e.preventDefault();shiftHeroIndex(e.key==="ArrowRight"?1:-1);}
+    };
+    stage.addEventListener("wheel",e=>{
+      if(Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;
+      e.preventDefault();
+      if(e.timeStamp-lastWheel<350)return;
+      wheel+=e.deltaX;
+      if(Math.abs(wheel)>35){shiftHeroIndex(Math.sign(wheel));wheel=0;lastWheel=e.timeStamp;}
+    },{passive:false});
 
     el.heroPrevBtn.addEventListener("click", () => shiftHeroIndex(-1));
     el.heroNextBtn.addEventListener("click", () => shiftHeroIndex(1));
@@ -870,7 +878,7 @@
     syncWatchlistButtons();
     el.movieModal.classList.remove("hidden");
 
-    // Subtle FLIP-inspired scale-from-source transition
+    el.modalSurface.scrollTop=0;
     if (sourceEl && window.gsap && !prefersReducedMotion) {
       const srcRect = sourceEl.getBoundingClientRect();
       const dx = srcRect.left + srcRect.width / 2 - window.innerWidth / 2;
@@ -1181,7 +1189,7 @@
           p.classList.toggle("active", p.dataset.mood === moodVal);
         });
         el.clearMoodBtn.classList.remove("hidden");
-        mix.textContent="Mix · "+moodVal;
+        mix.textContent="Shuffle · "+moodVal;
         mix.scrollIntoView({block:"center"});
         mix.click();
         return;
@@ -1196,7 +1204,7 @@
     pill.addEventListener("click", () => {
       const mood = pill.dataset.mood;
       if (state.activeMood === mood) {
-        state.activeMood = null; mix.textContent="Mix my movies";
+        state.activeMood = null; mix.textContent="Shuffle films";
         pill.classList.remove("active");
         el.clearMoodBtn.classList.add("hidden");
         return;
@@ -1205,13 +1213,13 @@
       pill.classList.add("active");
       state.activeMood = mood;
       el.clearMoodBtn.classList.remove("hidden");
-      mix.textContent="Mix · "+mood;
+      mix.textContent="Shuffle · "+mood;
       document.querySelector(".mixer").scrollIntoView({block:"center",behavior:prefersReducedMotion?"auto":"smooth"});
     });
   });
 
   el.clearMoodBtn.addEventListener("click", () => {
-    state.activeMood = null; mix.textContent="Mix my movies";
+    state.activeMood = null; mix.textContent="Shuffle films";
     el.moodGrid.querySelectorAll(".mood-pill").forEach((p) => p.classList.remove("active"));
     el.clearMoodBtn.classList.add("hidden");
   });
