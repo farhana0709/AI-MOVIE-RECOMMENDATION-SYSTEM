@@ -142,7 +142,7 @@
               <span class="active-title" id="heroActiveTitle">Interstellar</span>
               <span class="active-sub" id="heroActiveSub">2014 &middot; Sci-Fi &middot; ★ 8.7</span>
             </div>
-            <div class="hero-gallery-nav">
+            <div id="filmDots"></div><div class="hero-gallery-nav" hidden>
               <button type="button" class="circle-nav-btn" id="heroPrevBtn" aria-label="Previous featured movie">&larr;</button>
               <button type="button" class="circle-nav-btn" id="heroNextBtn" aria-label="Next featured movie">&rarr;</button>
             </div>
@@ -200,12 +200,14 @@
         <div class="section-head">
           <div>
             <h2 class="section-heading">Discover by Mood</h2>
-            <p class="section-sub">Choose how you want to feel tonight.</p>
+            <p class="section-sub">Choose a mood, then mix the films for a surprise.</p>
           </div>
           <button type="button" class="btn-subtle hidden" id="clearMoodBtn">Clear selection</button>
         </div>
 
-        <div class="mood-grid" id="moodGrid">
+        <div class="mixer"><div><div id="bowl" aria-hidden="true"></div><button class="btn-discover" id="mix" type="button">Mix my movies</button></div>
+<div id="pick" aria-live="polite">Your surprise film will appear here.</div></div>
+<div class="mood-grid" id="moodGrid">
           <button type="button" class="mood-pill" data-mood="happy">
             <span class="mood-name">Happy</span>
             <span class="mood-hint">Joyful &amp; light</span>
@@ -374,7 +376,7 @@
             <button type="button" class="btn-subtle" id="modalWatchlistBtn">+ Add to Watchlist</button>
           </div>
 
-          <div class="modal-similar-block hidden" id="modalSimilarBlock">
+          <div id="extras"></div><div class="modal-similar-block hidden" id="modalSimilarBlock">
             <h3 class="similar-heading">Similar Recommendations</h3>
             <div class="similar-strip" id="modalSimilarStrip"></div>
           </div>

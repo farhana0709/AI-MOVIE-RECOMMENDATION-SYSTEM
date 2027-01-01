@@ -107,7 +107,7 @@
   function esc(val) {
     const d = document.createElement("div");
     d.textContent = val == null ? "" : String(val);
-    return d.innerHTML;
+    return d.innerHTML.replaceAll('"', "&quot;");
   }
 
   function loadWatchlist() {
@@ -142,7 +142,7 @@
         year: movie.year || "",
         rating: movie.rating || null,
         language: movie.language || "",
-        director: movie.director || "",
+        writer: movie.writer || "", imdb_id: movie.imdb_id || "", director: movie.director || "",
         actors: movie.actors || "",
         runtime: movie.runtime || "",
         plot: movie.plot || movie.description || "",
@@ -241,6 +241,131 @@
     });
   }
 
+  const mix = document.querySelector("#mix");
+  const bowl = document.querySelector("#bowl");
+  for (let i=0; i<22; i++) {
+    const ball = document.createElement("i");
+    const row = Math.floor(i/6);
+    ball.style.cssText = `left:${(i%6)*15+2+row%2*5}%;bottom:${row*16+4+Math.sin(i*4)*4}%;--tone:${["#fa7187","#69e3d0","#ffce67","#a59bfc","#ffa999"][i%5]};--delay:-${i*87}ms`;
+    ball.textContent = String(i+1).padStart(2,"0");
+    bowl.append(ball);
+  }
+  let lastPick = "";
+  mix.onclick = async () => {
+    const result = document.querySelector("#pick");
+    mix.disabled = true;
+    bowl.classList.add("mixing");
+    result.textContent = "Mixing your films…";
+    try {
+      const [response] = await Promise.all([
+        fetch("/api/recommend",{method:"POST", headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({mood:state.activeMood || el.moodGrid.children[Math.floor(Math.random()*el.moodGrid.children.length)].dataset.mood,language:el.aiLanguageSelect.value,genre:el.aiGenreSelect.value,top_k:6})}),
+        new Promise(resolve=>setTimeout(resolve,prefersReducedMotion?0:1400))
+      ]);
+      if(!response.ok) throw Error();
+      const films = (await response.json()).recommendations;
+      if(!films.length){result.textContent="Try another genre or language."; return;}
+      const pool = films.filter(m=>m.title!==lastPick);
+      const win = pool.length ? pool[Math.floor(Math.random()*pool.length)] : films[0];
+      lastPick=win.title;
+      result.replaceChildren(createMovieCard(win));
+      const show = document.createElement("button");
+      show.className="btn-subtle";
+      show.textContent="See all picks";
+      show.onclick=()=>{
+        el.resultsSection.classList.remove("hidden");
+        el.loadingPanel.classList.add("hidden");
+        el.errorPanel.classList.add("hidden");
+        el.resultsContent.classList.remove("hidden");
+        el.resultsQueryLabel.textContent="Movie mixer";
+        el.modelTag.textContent="Mood picks";
+        el.aiSummaryText.textContent="";
+        el.recommendationsGrid.replaceChildren(...films.map(m=>createMovieCard(m)));
+        el.resultsSection.scrollIntoView({block:"start"});
+      };
+      result.append(show);
+      if(!prefersReducedMotion) result.animate([{opacity:0,transform:"translateY(18px) scale(.86) rotate(-5deg)"},{opacity:1,transform:"none"}],{duration:500,easing:"ease-out"});
+      mix.textContent="Mix again";
+    } catch { result.textContent="Couldn’t load films. Try again."; }
+    finally {mix.disabled=false; bowl.classList.remove("mixing");}
+  };
+
+  function filmExtras(movie) {
+    const root=document.createElement("div");
+    document.querySelector("#extras").replaceChildren(root);
+    const film=movie.title;
+    const key="seen:"+film;
+    root.innerHTML=`
+      <div class="people">${[["Cast",movie.actors],["Director",movie.director],["Screenplay / story",movie.writer]].filter(x=>x[1]).map(([role,name])=>`<p><b>${role}</b> ${esc(name)}</p>`).join("")}</div>
+      <button type="button" class="btn-subtle watched"></button>
+      <h3>Where to watch · India</h3><div class="providers"></div>
+      <a href="https://www.justwatch.com/in/search?q=${encodeURIComponent(film)}" target="_blank" rel="noopener noreferrer">Check availability on JustWatch ↗</a>
+      <details><summary>Community comments</summary>
+      <form><textarea required maxlength="350" placeholder="Share your thoughts without personal details" aria-label="Public comment"></textarea>
+      <label><input type="checkbox"> Contains spoilers</label> <button class="btn-subtle">Post publicly</button></form>
+      <small>Anonymous comments may reset when the server restarts.</small>
+      <p role="status"></p><div class="notes"></div></details>`;
+    const seen=root.querySelector(".watched");
+    const drawSeen=()=>seen.textContent=localStorage.getItem(key)?"✓ Watched":"Mark watched";
+    drawSeen();
+    seen.onclick=()=>{if(localStorage.getItem(key))localStorage.removeItem(key);else localStorage.setItem(key,"yes");drawSeen();};
+    const listings={
+      "96":["96","SonyLIV, Sun NXT, ManoramaMAX"],
+      "Vikram":["vikram-2021","Vi Movies & TV, JioHotstar (with ads)"],
+      "Sita Ramam":["sita-ramam","Prime Video, JioHotstar (with ads)"],
+      "Dune":["dune-2021","Netflix, Prime Video"],
+      "Inception":["inception","Netflix, Prime Video, JioHotstar"],
+      "Interstellar":["interstellar","Netflix, Prime Video, JioHotstar"]
+    };
+    if(Object.hasOwn(listings,film)){
+      const [slug, platforms]=listings[film];
+      root.querySelector(".providers").textContent=platforms+" · JustWatch snapshot, 1 Jan 2027";
+      root.querySelector("a").href="https://www.justwatch.com/in/movie/"+slug;
+    }
+    if(movie.imdb_id) fetch("/api/watch/"+encodeURIComponent(movie.imdb_id)).then(r=>r.json()).then(data=>{
+      const box=root.querySelector(".providers");
+      if(Object.keys(data).length)box.replaceChildren();
+      for(const [kind,names] of Object.entries(data)){
+        const line=document.createElement("p"); line.textContent=kind+" · "+names.join(", "); box.append(line);
+      }
+      if(box.children.length) box.append("Streaming data by JustWatch via TMDB. ");
+    }).catch(()=>{});
+    const form=root.querySelector("form"), notes=root.querySelector(".notes"), info=root.querySelector("[role=status]");
+    async function load(body) {
+      info.textContent="Loading…";
+      try {
+        const response=await fetch("/api/comments?film="+encodeURIComponent(film),body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{});
+        const rows=await response.json();
+        if(!response.ok){info.textContent=rows.error;return;}
+        if(body?.text) form.reset();
+        info.textContent=rows.length?"":"Be the first to comment.";
+        notes.replaceChildren();
+        for(const row of rows) {
+          const item=document.createElement("div"), text=document.createElement("p"), report=document.createElement("button");
+          text.textContent=row.body;
+          if(row.spoiler){
+            const reveal=document.createElement("details");
+            reveal.innerHTML="<summary>Reveal spoiler</summary>";
+            reveal.append(text);item.append(reveal);
+          }else item.append(text);
+          report.textContent="Report & hide"; report.className="btn-subtle";
+          report.onclick=()=>{if(confirm("Report and hide this comment for everyone?"))load({report:row.id});};
+          item.append(report);notes.append(item);
+        }
+      }catch{info.textContent="Comments unavailable. Please try again.";}
+    }
+    root.querySelector("details").addEventListener("toggle",()=>load(),{once:true});
+    form.onsubmit=e=>{e.preventDefault();load({text:form.querySelector("textarea").value,spoiler:form.querySelector("input").checked});};
+  }
+
+  function preview(e,card){
+    if(!isTouchDevice || card.classList.contains("preview")) return false;
+    document.querySelectorAll(".preview").forEach(c=>c.classList.remove("preview"));
+    card.classList.add("preview");
+    return true;
+  }
+  document.addEventListener("pointerdown",e=>document.querySelectorAll(".preview").forEach(c=>{if(!c.contains(e.target))c.classList.remove("preview");}));
+
   function createMovieCard(movie, options = {}) {
     const { showMatch = false, showAiWhy = false } = options;
     const saved = isInWatchlist(movie.title);
@@ -258,7 +383,7 @@
         <div class="poster-hover-card-overlay">
           <div class="hover-title">${esc(movie.title)}</div>
           <div class="hover-meta">${esc(metaLine)}</div>
-          <div class="hover-actions">
+          <div class="teaser">${esc(movie.plot || movie.description || "")}</div><div class="hover-actions">
             <button type="button" class="hover-btn js-view-btn">Details</button>
             <button type="button" class="hover-btn ${saved ? "saved" : ""} js-wl-btn" data-wl-title="${esc(movie.title)}">
               ${saved ? "✓ Saved" : "+ Watchlist"}
@@ -288,10 +413,10 @@
     const openFromCard = () => openMovieModal(movie, posterWrap);
     posterWrap.addEventListener("click", (e) => {
       if (e.target.closest(".js-wl-btn")) return;
-      openFromCard();
+      if(!preview(e,card)) openFromCard();
     });
     posterWrap.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
+      if (e.target===posterWrap && (e.key === "Enter" || e.key === " ")) {
         e.preventDefault();
         openFromCard();
       }
@@ -375,6 +500,11 @@
   }
 
   function updateHeroTransforms() {
+    const dots=document.getElementById("filmDots");
+    if(dots.dataset.index!==String(state.heroCenterIndex)){
+      dots.dataset.index=state.heroCenterIndex;
+      [...dots.children].forEach((d,i)=>d.setAttribute("aria-pressed",String(i===state.heroCenterIndex)));
+    }
     const slots = el.heroFan.querySelectorAll(".hero-card-slot");
     const count = slots.length;
     if (!count) return;
@@ -429,6 +559,12 @@
     state.heroCenterIndex = Math.floor(state.featured.length / 2);
     preloadHeroPosters(state.featured);
 
+    document.getElementById("filmDots").replaceChildren(...state.featured.map((film,i)=>{
+      const dot=document.createElement("button");
+      dot.setAttribute("aria-label",film.title);
+      dot.onclick=()=>shiftHeroIndex(i-state.heroCenterIndex);
+      return dot;
+    }));
     el.heroFan.innerHTML = "";
     state.featured.forEach((movie, idx) => {
       const slot = document.createElement("div");
@@ -446,7 +582,7 @@
             <div class="poster-hover-card-overlay">
               <div class="hover-title">${esc(movie.title)}</div>
               <div class="hover-meta">${esc(meta)}</div>
-              <div class="hover-actions">
+              <div class="teaser">${esc(movie.plot || movie.description || "")}</div><div class="hover-actions">
                 <button type="button" class="hover-btn js-hero-details">Details</button>
                 <button type="button" class="hover-btn ${saved ? "saved" : ""} js-hero-wl" data-wl-title="${esc(movie.title)}">
                   ${saved ? "✓ Saved" : "+ Watchlist"}
@@ -480,7 +616,7 @@
           updateHeroTransforms();
           syncHeroBackground(movie);
         } else {
-          openMovieModal(movie, tiltCard);
+          if(!preview(e,slot)) openMovieModal(movie, tiltCard);
         }
       });
 
@@ -566,7 +702,7 @@
       let momentumId = null;
 
       track.addEventListener("pointerdown", (e) => {
-        if (e.target.closest("button")) return;
+        if (e.pointerType === "touch" || e.target.closest("button")) return;
         isDown = true;
         track.classList.add("is-dragging");
         startX = e.pageX;
@@ -692,7 +828,7 @@
       movie.actors ? `Starring ${movie.actors}` : null,
     ].filter(Boolean).join(" · ");
     el.modalCredits.textContent = credits;
-    el.modalCredits.classList.toggle("hidden", !credits);
+    el.modalCredits.classList.add("hidden"); filmExtras(movie);
     el.modalDescription.textContent = movie.plot || movie.description || "Synopsis unavailable.";
 
     const badges = [
@@ -1045,7 +1181,9 @@
           p.classList.toggle("active", p.dataset.mood === moodVal);
         });
         el.clearMoodBtn.classList.remove("hidden");
-        runRecommendation();
+        mix.textContent="Mix · "+moodVal;
+        mix.scrollIntoView({block:"center"});
+        mix.click();
         return;
       }
       el.aiQueryInput.value = chip.dataset.query || "";
@@ -1058,7 +1196,7 @@
     pill.addEventListener("click", () => {
       const mood = pill.dataset.mood;
       if (state.activeMood === mood) {
-        state.activeMood = null;
+        state.activeMood = null; mix.textContent="Mix my movies";
         pill.classList.remove("active");
         el.clearMoodBtn.classList.add("hidden");
         return;
@@ -1067,12 +1205,13 @@
       pill.classList.add("active");
       state.activeMood = mood;
       el.clearMoodBtn.classList.remove("hidden");
-      runRecommendation();
+      mix.textContent="Mix · "+mood;
+      document.querySelector(".mixer").scrollIntoView({block:"center",behavior:prefersReducedMotion?"auto":"smooth"});
     });
   });
 
   el.clearMoodBtn.addEventListener("click", () => {
-    state.activeMood = null;
+    state.activeMood = null; mix.textContent="Mix my movies";
     el.moodGrid.querySelectorAll(".mood-pill").forEach((p) => p.classList.remove("active"));
     el.clearMoodBtn.classList.add("hidden");
   });

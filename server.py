@@ -18,6 +18,9 @@ app = Flask(
     static_folder=os.path.join(BASE_DIR, "static"),
 )
 
+from community import community
+app.register_blueprint(community)
+
 recommender = MovieRecommenderService()
 
 

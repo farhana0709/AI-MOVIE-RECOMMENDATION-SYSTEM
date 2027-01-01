@@ -192,6 +192,7 @@ class MovieRecommenderService:
             enriched["plot"] = omdb.get("plot") or enriched.get("description", "")
             enriched["director"] = omdb.get("director") or ""
             enriched["actors"] = omdb.get("actors") or ""
+            enriched["writer"] = omdb.get("writer") or ""
             enriched["runtime"] = omdb.get("runtime") or ""
             enriched["imdb_id"] = omdb.get("imdb_id") or ""
             enriched["genres_full"] = omdb.get("genres_full") or ""

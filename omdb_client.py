@@ -199,6 +199,7 @@ def _normalize_omdb(raw, display_title=None):
         "plot": _clean_val(raw.get("Plot")) or "",
         "director": _clean_val(raw.get("Director")) or "",
         "actors": _clean_val(raw.get("Actors")) or "",
+        "writer": _clean_val(raw.get("Writer")) or "",
         "runtime": _clean_val(raw.get("Runtime")) or "",
         "rating": rating,
         "imdb_id": _clean_val(raw.get("imdbID")) or "",
