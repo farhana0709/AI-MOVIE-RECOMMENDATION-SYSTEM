@@ -309,6 +309,7 @@
     finally {mix.disabled=false; if(!deck.querySelector("button:enabled"))deck.hidden=true;}
   };
 
+  const guide=fetch("/static/film-guide.json").then(r=>r.json()).catch(()=>({}));
   function filmExtras(movie) {
     const root=document.createElement("div");
     document.querySelector("#extras").replaceChildren(root);
@@ -318,12 +319,13 @@
       <div class="people">${[["Cast",movie.actors],["Director",movie.director],["Screenplay / story",movie.writer]].filter(x=>x[1]).map(([role,name])=>`<p><b>${role}</b> ${esc(name)}</p>`).join("")}</div>
       <button type="button" class="btn-subtle watched"></button>
       <div class="personal"><button class="btn-subtle fav"></button><div class="stars"></div></div>
-      <h3>Available on</h3><div class="providers" aria-label="Streaming in India">Availability unknown</div>
-      <details><summary>Community comments</summary>
+      <h3>Available on</h3><div class="providers" aria-label="Streaming in India">Checking India listings…</div>
+      <h3>Audience reviews</h3><div class="external"></div>
+      <details open><summary>CineMind community comments</summary><div class="notes"></div>
       <form><textarea required maxlength="350" placeholder="Share your thoughts without personal details" aria-label="Public comment"></textarea>
       <label><input type="checkbox"> Contains spoilers</label> <button class="btn-subtle">Post publicly</button></form>
       <small>Anonymous comments may reset when the server restarts.</small>
-      <p role="status"></p><div class="notes"></div></details>`;
+      <p role="status"></p></details>`;
     const seen=root.querySelector(".watched");
     const drawSeen=()=>seen.textContent=localStorage.getItem(key)?"✓ Watched":"Mark watched";
     drawSeen();
@@ -341,11 +343,46 @@
       rating.append(star);
     }
     draw();
+    const box=root.querySelector(".providers");
+    function showProviders(names,rental,url){
+      box.replaceChildren();
+      if(!names.length)box.textContent="No Indian listing found";
+      else if(rental)box.append("Rent · ");
+      for(const name of names){
+        const badge=document.createElement("span");
+        badge.className="modal-badge";
+        badge.textContent=name;
+        box.append(badge);
+      }
+      if(url){
+        const link=document.createElement("a");
+        link.href=url;
+        link.target="_blank";link.rel="noopener noreferrer";
+        link.textContent="India · 1 Jan 2027 · "+(url.includes("justwatch.com")?"JustWatch":"Prime Video");
+        box.append(link);
+      }
+    }
+    let live=false;
+    guide.then(data=>{
+      const entry=data[film.toLowerCase()];
+      if(!entry){if(!live)showProviders([]);return;}
+      if(!live)showProviders(entry.platforms,entry.rent,entry.url);
+      const feed=root.querySelector(".external");
+      for(const [author,excerpt] of entry.reviews){
+        const item=document.createElement("blockquote");
+        item.className="review";
+        const quote=document.createElement("p");
+        quote.textContent="“"+excerpt+"”";
+        const by=document.createElement("a");
+        by.textContent=author+" · "+(entry.source.includes("letterboxd.com")?"Letterboxd":"Rotten Tomatoes")+" ↗";
+        by.href=entry.source;by.target="_blank";by.rel="noopener noreferrer";
+        item.append(quote,by);feed.append(item);
+      }
+    });
     if(movie.imdb_id) fetch("/api/watch/"+encodeURIComponent(movie.imdb_id)).then(r=>r.json()).then(data=>{
-      const names=new Set(["Subscription","Free","With ads"].flatMap(k=>data[k]||[]));
-      const box=root.querySelector(".providers");
-      if(names.size) box.replaceChildren();
-      names.forEach(name=>{const badge=document.createElement("span");badge.className="modal-badge";badge.textContent=name;box.append(badge);});
+      const streams=["Subscription","Free","With ads"].flatMap(k=>data[k]||[]);
+      const names=[...new Set(streams.length?streams:data.Rent||[])];
+      if(names.length){live=true;showProviders(names,!streams.length);}
     }).catch(()=>{});
     const form=root.querySelector("form"), notes=root.querySelector(".notes"), info=root.querySelector("[role=status]");
     async function load(body) {
@@ -371,7 +408,7 @@
         }
       }catch{info.textContent="Comments unavailable. Please try again.";}
     }
-    root.querySelector("details").addEventListener("toggle",()=>load(),{once:true});
+    load();
     form.onsubmit=e=>{e.preventDefault();load({text:form.querySelector("textarea").value,spoiler:form.querySelector("input").checked});};
   }
 

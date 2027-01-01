@@ -122,7 +122,7 @@ class MovieRecommenderService:
             with open(filepath, "r", encoding="utf-8") as file:
                 for line in file:
                     if ":" in line:
-                        name, description = line.strip().split(":", 1)
+                        name, description = line.strip().rsplit(":", 1)
                         title = name.strip()
                         lang_code, lang_name = CATALOG_LANGUAGE_FALLBACK.get(
                             title, ("en", "English")

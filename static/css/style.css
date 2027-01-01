@@ -1487,7 +1487,7 @@ select {
 .hero-stage.moving .hero-card-slot{transition:none}
 .hero-stage.moving .poster-hover-card-overlay{opacity:0}
 .hero-stage img,.carousel-track img{-webkit-user-drag:none;user-select:none}
-.hero-italic{font-style:normal;font-weight:700;color:#8be5ca}
+.hero-italic{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;color:#f5f3ee}
 .mixer{text-align:center;background:radial-gradient(ellipse at 50% 65%,#23463f,#121b22 65%);padding:24px 10px;border:1px solid #ffffff18;border-radius:20px;margin-bottom:22px}
 .mixer h3{font:700 clamp(22px,3vw,32px) var(--font-heading)}
 #deck{position:relative;height:clamp(164px,32vw,270px);margin:14px 0;perspective:800px}
@@ -1513,3 +1513,10 @@ select {
 @media(max-width:520px){.secret{width:19vw}.modal-body-grid{grid-template-columns:minmax(0,1fr);padding:18px}.modal-poster-wrap{width:150px;margin:auto}.hero-gallery-footer{gap:4px}}
 @media(prefers-reduced-motion:reduce){.secret,.hero-card-slot{animation:none;transition:none}}
 .modal-bg-poster{transform:none} .movie-card:focus-within .poster-hover-card-overlay{opacity:1;transform:none}
+.hero-title{color:#f5f3ee}
+#extras .review{border-left:2px solid #cd5965;padding:5px 14px;margin:12px 0;background:#ffffff05;overflow-wrap:anywhere}
+#extras .review p{font:400 15px/1.6 var(--font-body)}
+#extras .review a,#extras .providers a{font-size:13px;color:#bdd0da;text-decoration:underline;text-underline-offset:3px}
+#extras .providers a{flex-basis:100%}
+#extras .providers .modal-badge{font-size:14px;color:#f4f4f4}
+#extras .notes>div{background:#ffffff05;border-radius:10px;padding:12px;margin:10px 0}
