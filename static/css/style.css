@@ -1515,7 +1515,7 @@ select {
 .mixer:before{content:"";position:absolute;inset:8px;pointer-events:none;border-radius:16px;border:1px solid #e1b05a40;z-index:-1}
 .mixer h3{font:700 clamp(24px,3vw,38px) var(--font-heading);letter-spacing:-.04em}
 .mixer em{font:italic 1.18em "Instrument Serif",Georgia,serif;color:#ffda91;text-shadow:0 0 26px #ffad3388}
-#deck{position:relative;width:min(98%,1100px);height:clamp(410px,43vw,560px);margin:10px auto;perspective:1000px}
+#deck{position:relative;width:min(98%,560px);aspect-ratio:1;margin:10px auto;perspective:1000px}
 .secret{
   cursor:pointer;position:absolute;left:0;top:0;will-change:transform;touch-action:manipulation;
   width:var(--size);aspect-ratio:2/3;padding:0;
@@ -1543,5 +1543,11 @@ select {
 #pick .movie-card{max-width:190px;margin:14px auto;text-align:left}
 #pick .movie-card-poster-wrap{box-shadow:0 0 32px #ffc65369}
 #mix{margin:auto;color:#fff4d8;background:linear-gradient(130deg,#de2739,#940d20);border:1px solid #fbba5e;box-shadow:0 0 17px #ff9e2933}
-@media(max-width:700px){#deck{height:clamp(390px,106vw,500px)}}
+
 @media(prefers-reduced-motion:reduce){.mixer .secret,.mixer .chosen{animation:none;transition:none}}
+
+#deck::before,#deck::after{position:absolute;pointer-events:none;transition:opacity .2s}
+#deck::before{content:"";inset:13%;border:1px solid #ffcf6b70;border-radius:50%;box-shadow:0 0 22px #ffb82f38,inset 0 0 38px #ffb82f21}
+#deck::after{content:"Pick a card";left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap;color:#ffe3a4;font:italic clamp(23px,5vw,45px) "Instrument Serif",Georgia,serif;text-shadow:0 2px 20px #ffbb4366}
+#deck.revealing::after,#deck.revealing::before{opacity:0}
+@media(max-width:440px){.secret small{display:none}.secret span:before,.secret span:after{font-size:9px}}

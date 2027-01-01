@@ -248,80 +248,38 @@
   const pauseDeck=document.querySelector("#pauseDeck");
   let paused=prefersReducedMotion,visible=false,frame=0,previous=0,particles=[];
   let width=0,height=0,size=0;
-  const rand=(low,high)=>low+Math.random()*(high-low);
+  const fullTurn=2*Math.PI;
+  let phase=-Math.PI/2, radius=0;
+  function positionRing(){
+    particles.forEach(({card},i)=>{
+      const angle=phase+fullTurn*i/particles.length;
+      const x=width/2+radius*Math.cos(angle);
+      const y=height/2+radius*Math.sin(angle);
+      card.style.transform=`translate3d(${x}px,${y}px,0) translate(-50%,-50%)`;
+    });
+  }
   function layoutDeck(){
     if(!deck.clientWidth || !particles.length)return;
     width=deck.clientWidth;height=deck.clientHeight;
-    const cols=Math.ceil(Math.sqrt(particles.length*width*1.5/height));
-    const rows=Math.ceil(particles.length/cols);
-    const dx=width/cols,dy=height/rows;
-    size=Math.min(92,dx*.68,dy*.46);
+    const diameter=Math.min(width,height);
+    size=diameter*(particles.length===10 ? 0.166 : 0.147);
+    radius=(diameter-size*1.65)/2;
     deck.style.setProperty("--size",size+"px");
-    particles.forEach((p,i)=>{
-      const across=Math.min(cols,particles.length-Math.floor(i/cols)*cols);
-      p.x=width/2+(i%cols-(across-1)/2+rand(-.13,.13))*dx;
-      p.y=(Math.floor(i/cols)+.5+rand(-.13,.13))*dy;
-      paint(p);
-    });
+    positionRing();
   }
-  function paint(p){
-    p.card.style.transform=`translate3d(${p.x}px,${p.y}px,0) translate(-50%,-50%) rotate(${p.angle}deg)`;
-  }
-  function drift(now){
+  function orbit(now){
     frame=0;
     if(!visible||paused||!size||deck.hidden||deck.classList.contains("revealing"))return;
-    const dt=Math.min(.04,(now-previous)/1000);
+    const dt=Math.min(60,now-previous);
     previous=now;
-    for(const p of particles){
-      if(p.hold) continue;
-      // Each card has its own random steering clock, independent of the cursor.
-      if(now>=p.turnAt){
-        p.turnAt=now+rand(800,2400);
-        p.turn=rand(-2.25,2.25);
-        p.targetSpeed=rand(1.05,2.15)*size;
-      }
-      const step=1-Math.exp(-4*dt);
-      p.speed+=(p.targetSpeed-p.speed)*step;
-      p.direction+=p.turn*step;
-      p.turn*=1-step;
-      p.x+=Math.cos(p.direction)*p.speed*dt;
-      p.y+=Math.sin(p.direction)*p.speed*dt;
-      p.angle=17*Math.sin(now*.0013+p.phase)+p.turn*3;
+    if(!particles.some(p=>p.hold)){
+      phase=(phase+dt*fullTurn/24000)%fullTurn;
+      positionRing();
     }
-    // Deflect approaching cards so they cannot pin each other to an edge.
-    for(let i=0;i<particles.length;i++){
-      const p=particles[i];
-      for(let j=0;j<i;j++){
-        const q=particles[j],dx=p.x-q.x,dy=p.y-q.y;
-        const d=Math.hypot(dx,dy/1.5)||.001;
-        if(d>=size*.98)continue;
-        const push=(size*.98-d)/d*(p.hold||q.hold?1:.5);
-        const normal=Math.atan2(dy/2.25,dx);
-        if(!p.hold){
-          p.x+=dx*push;p.y+=dy*push;
-          if(Math.cos(p.direction-normal)<0)p.direction=2*normal+Math.PI-p.direction;
-        }
-        if(!q.hold){
-          q.x-=dx*push;q.y-=dy*push;
-          if(Math.cos(q.direction-normal)>0)q.direction=2*normal+Math.PI-q.direction;
-        }
-      }
-    }
-    for(const p of particles){
-      if(p.hold)continue;
-      const mx=size*.72,my=size*.92;
-      if((p.x<mx && Math.cos(p.direction)<0)||(p.x>width-mx && Math.cos(p.direction)>0))
-        p.direction=Math.PI-p.direction;
-      if((p.y<my && Math.sin(p.direction)<0)||(p.y>height-my && Math.sin(p.direction)>0))
-        p.direction=-p.direction;
-      p.x=Math.max(mx,Math.min(width-mx,p.x));
-      p.y=Math.max(my,Math.min(height-my,p.y));
-      paint(p);
-    }
-    frame=requestAnimationFrame(drift);
+    frame=requestAnimationFrame(orbit);
   }
   function resumeDeck(){
-    if(!frame)frame=requestAnimationFrame(drift);
+    if(!frame)frame=requestAnimationFrame(orbit);
     pauseDeck.textContent=paused?"Resume motion":"Pause motion";
   }
   pauseDeck.onclick=()=>{paused=!paused;resumeDeck();};
@@ -333,15 +291,15 @@
     deck.hidden=false;
     pauseDeck.hidden=false;
     deck.classList.remove("revealing");
-    particles=Array.from({length:innerWidth<650?12:18},(_,i)=>{
+    particles=Array.from({length:innerWidth<650?10:12},(_,i)=>{
       const card=document.createElement("button");
-      const p={card,speed:rand(65,115),turnAt:0,direction:rand(0,Math.PI*2),angle:rand(-14,14),phase:rand(0,6.28)};
-      card.type="button";
+      const p={card,hold:false};
       card.className="secret";
       card.innerHTML='<span><b>✦</b><small>CINEMIND</small></span>';
       card.setAttribute("aria-label","Pick mystery card "+(i+1));
-      card.onpointerenter=card.onpointerdown=card.onfocus=()=>p.hold=true;
-      card.onpointerleave=card.onpointercancel=card.onblur=()=>p.hold=false;
+      card.onpointerdown=()=>p.hold=true;
+      card.onfocus=()=>p.hold=card.matches(":focus-visible");
+      card.onpointerup=card.onpointerleave=card.onpointercancel=card.onblur=()=>p.hold=false;
       card.onclick=()=>{
         if(!reveal){drawFilms(i);return;}
         const current=generation;
