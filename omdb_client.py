@@ -1,6 +1,7 @@
 import json
 import os
 import threading
+import time
 import requests
 from dotenv import load_dotenv
 
@@ -75,6 +76,7 @@ _inflight_events = {}
 _cache = {"movies": {}}
 _last_auth_error = None
 _last_checked_key = None
+_retry_after = 0
 
 
 def _load_cache():
@@ -102,7 +104,6 @@ _load_cache()
 
 
 def _get_api_key():
-    load_dotenv(os.path.join(BASE_DIR, ".env"), override=True)
     key = (os.getenv("OMDB_API_KEY") or "").strip()
     if not key or key.lower() in {"your_omdb_api_key_here", "none", "null"}:
         return ""
@@ -118,7 +119,7 @@ def get_auth_error():
 
 
 def _fetch_omdb_http(title_query, year=None, kind="movie"):
-    global _last_auth_error, _last_checked_key
+    global _last_auth_error, _last_checked_key, _retry_after
     api_key = _get_api_key()
     if not api_key:
         return None
@@ -127,7 +128,7 @@ def _fetch_omdb_http(title_query, year=None, kind="movie"):
         _last_checked_key = api_key
         _last_auth_error = None
 
-    if _last_auth_error:
+    if _last_auth_error and time.monotonic() < _retry_after:
         return None
 
     params = {
@@ -140,27 +141,33 @@ def _fetch_omdb_http(title_query, year=None, kind="movie"):
         params["y"] = str(year)
 
     try:
-        resp = requests.get(OMDB_BASE_URL, params=params, timeout=7)
-        if resp.status_code == 401:
-            _last_auth_error = "OMDb API returned 401 Invalid API key (check activation email or OMDB_API_KEY in .env)."
-            return None
-        if resp.status_code == 200:
-            data = resp.json()
-            if data.get("Response") == "True":
-                _last_auth_error = None
-                return data
-            if "Invalid API key" in (data.get("Error") or ""):
-                _last_auth_error = "OMDb API rejected key (check activation email or OMDB_API_KEY in .env)."
+        for attempt in range(2):
+            resp = requests.get(OMDB_BASE_URL, params=params, timeout=7)
+            try:
+                data = resp.json()
+            except ValueError:
+                data = {}
+            reason = str(data.get("Error", "")).lower()
+            if resp.status_code == 429 or "limit" in reason or "quota" in reason:
+                _last_auth_error = "OMDb request limit reached. Cached posters remain available. Retrying automatically."
+                _retry_after = time.monotonic() + 900
                 return None
-            # Retry without year if year constraint didn't match
-            if year:
-                params.pop("y", None)
-                resp2 = requests.get(OMDB_BASE_URL, params=params, timeout=7)
-                if resp2.status_code == 200:
-                    data2 = resp2.json()
-                    if data2.get("Response") == "True":
-                        return data2
-        return None
+            if "invalid api key" in reason or "no api key" in reason:
+                _last_auth_error = "OMDb rejected the key. Check activation and OMDB_API_KEY in Render → Environment."
+                _retry_after = time.monotonic() + 300
+                return None
+            if resp.status_code in (401, 403):
+                _last_auth_error = f"OMDb denied access ({resp.status_code}). Retrying automatically."
+                _retry_after = time.monotonic() + 300
+                return None
+            if resp.status_code != 200 or not data:
+                return None
+            _last_auth_error = None
+            if data.get("Response") == "True":
+                return data
+            if not year or attempt:
+                return None
+            params.pop("y", None)
     except requests.RequestException:
         return None
 
