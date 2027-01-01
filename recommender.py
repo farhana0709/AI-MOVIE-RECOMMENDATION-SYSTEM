@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 
 from embedding import create_embedding
 import omdb_client
+import tmdb_client
 from rag import generate_web_recommendations
 from retriever import (
     genre_files,
@@ -193,24 +194,18 @@ class MovieRecommenderService:
 
     def _enrich_movie(self, movie_dict):
         enriched = dict(movie_dict)
-        omdb = omdb_client.fetch_movie(enriched["title"], year=enriched.get("year") or None, kind=enriched.get("kind","movie"))
-        if omdb:
-            enriched["poster_url"] = omdb.get("poster_url")
-            enriched["rating"] = omdb.get("rating")
-            enriched["year"] = omdb.get("year") or enriched.get("year", "")
-            enriched["plot"] = omdb.get("plot") or enriched.get("description", "")
-            enriched["director"] = omdb.get("director") or ""
-            enriched["actors"] = omdb.get("actors") or ""
-            enriched["writer"] = omdb.get("writer") or ""
-            enriched["runtime"] = omdb.get("runtime") or ""
-            enriched["imdb_id"] = omdb.get("imdb_id") or ""
-            enriched["genres_full"] = omdb.get("genres_full") or ""
-            if omdb.get("genre") and not enriched.get("genre"):
-                enriched["genre"] = omdb["genre"]
-            if omdb.get("language"):
-                enriched["language"] = omdb["language"]
-            if omdb.get("languages_full"):
-                enriched["languages_full"] = omdb["languages_full"]
+        metadata = tmdb_client.lookup(enriched) or omdb_client.fetch_movie(
+            enriched["title"], year=enriched.get("year") or None, kind=enriched.get("kind","movie"))
+        if metadata:
+            for field in ("poster_url", "rating", "year", "director", "actors", "writer",
+                          "runtime", "imdb_id", "genres_full", "languages_full", "portraits", "rating_source"):
+                if metadata.get(field):
+                    enriched[field] = metadata[field]
+            enriched["plot"] = metadata.get("plot") or enriched.get("description", "")
+            if not enriched.get("genre"):
+                enriched["genre"] = metadata.get("genre", "")
+            if metadata.get("language"):
+                enriched["language"] = metadata["language"]
         else:
             enriched.setdefault("poster_url", None)
             enriched.setdefault("rating", None)
@@ -226,10 +221,10 @@ class MovieRecommenderService:
     def _enrich_batch(self, items):
         if not items:
             return []
-        if not omdb_client.is_configured():
+        if not (tmdb_client.configured() or omdb_client.is_configured()):
             return [self._enrich_movie(item) for item in items]
 
-        with ThreadPoolExecutor(max_workers=6) as pool:
+        with ThreadPoolExecutor(max_workers=10 if tmdb_client.configured() else 6) as pool:
             return list(pool.map(self._enrich_movie, items))
 
     def get_catalog(self, genre=None, language=None, query=None):

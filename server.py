@@ -7,6 +7,7 @@ from flask import Flask, jsonify, render_template, request
 import requests
 
 import omdb_client
+import tmdb_client
 from recommender import MovieRecommenderService, OllamaUnavailableError
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -76,6 +77,7 @@ def api_health():
             "installed_models": installed_models,
             "ollama_error": ollama_error,
             "omdb_configured": omdb_client.is_configured(),
+            "tmdb_configured": tmdb_client.configured(),
             "omdb_error": omdb_client.get_auth_error(),
             "catalog_count": len(recommender.movies),
             "genre_count": len(recommender.documents),

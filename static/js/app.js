@@ -143,7 +143,7 @@
         rating: movie.rating || null,
         language: movie.language || "",
         writer: movie.writer || "", imdb_id: movie.imdb_id || "", director: movie.director || "",
-        kind: movie.kind, actors: movie.actors || "",
+        portraits: movie.portraits, rating_source: movie.rating_source, kind: movie.kind, actors: movie.actors || "",
         runtime: movie.runtime || "",
         plot: movie.plot || movie.description || "",
         poster_url: movie.poster_url || null,
@@ -444,6 +444,8 @@
       const link=document.createElement('a'), face=document.createElement('span');
       face.textContent=name.split(' ').map(n=>n[0]).slice(0,2).join('');
       link.append(face,name);strip.append(link);
+      const profile=movie.portraits?.[name];
+      if(profile)portraits.set(name,Promise.resolve(['https://image.tmdb.org/t/p/w185'+profile[0],'https://www.themoviedb.org/person/'+profile[1],'TMDB']));
       if(!portraits.has(name))portraits.set(name,(async()=>{
         try {
           const rows=await (await fetch('https://api.tvmaze.com/search/people?q='+encodeURIComponent(name))).json();
@@ -1118,7 +1120,7 @@
       movie.genre ? `<span class="modal-badge">${esc(movie.genre)}</span>` : "",
       movie.language ? `<span class="modal-badge">${esc(movie.language)}</span>` : "",
       movie.runtime ? `<span class="modal-badge">${esc(movie.runtime)}</span>` : "",
-      movie.rating ? `<span class="modal-badge accent">IMDb ★ ${esc(movie.rating)}</span>` : "",
+      movie.rating ? `<span class="modal-badge accent">${movie.rating_source==="TMDB"?"TMDB":"IMDb"} ★ ${esc(movie.rating)}</span>` : "",
       movie.match_percent ? `<span class="modal-badge accent">${movie.match_percent}% match</span>` : "",
     ].filter(Boolean);
     el.modalMetaRow.innerHTML = badges.join("");
@@ -1211,12 +1213,12 @@
       el.ollamaStatusPill.classList.toggle("offline", !aiReady && !catalogReady);
       el.ollamaStatusPill.title = aiReady ? `AI ready (${data.chat_model})` : catalogReady ? "Catalog matching active. Ollama offline." : "Catalog unavailable";
 
-      const omdbReady = data.omdb_configured && !data.omdb_error;
+      const omdbReady = data.tmdb_configured || (data.omdb_configured && !data.omdb_error);
       el.omdbStatusPill.classList.toggle("online", omdbReady);
       el.omdbStatusPill.classList.toggle("offline", !omdbReady);
-      el.omdbStatusPill.title = data.omdb_error || (omdbReady ? "OMDb posters active" : "OMDb key missing");
+      el.omdbStatusPill.title = data.tmdb_configured ? "TMDB posters · OMDb backup" : data.omdb_error || (omdbReady ? "OMDb posters active" : "OMDb key missing");
 
-      if (data.omdb_error) {
+      if (data.omdb_error && !data.tmdb_configured) {
         el.omdbNoticeText.textContent = data.omdb_error;
         el.omdbNotice.classList.remove("hidden");
       } else {
