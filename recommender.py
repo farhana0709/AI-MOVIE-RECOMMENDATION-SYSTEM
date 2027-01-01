@@ -347,14 +347,26 @@ class MovieRecommenderService:
         if not effective_query:
             raise ValueError("Please enter a search prompt, mood, or favourite movie.")
 
-        self.ensure_embeddings()
+        from catalog_match import rank
+
+        def catalog_results():
+            items, summary = rank(self.movies, TAMIL_CINEMA_TITLES + FEATURED_HERO_MOVIES,
+                                  effective_query, genre, language, favorite_movie, top_k)
+            return {
+                "query": effective_query, "ai_summary": summary,
+                "recommendations": self._enrich_batch(items),
+                "retrieved_documents": [], "omdb_configured": omdb_client.is_configured(),
+                "model": "Catalog · TF-IDF", "embedding_model": None,
+            }
+
+        if os.getenv("RENDER") and "localhost:11434" in os.getenv("BASE_URL", "localhost:11434"):
+            return catalog_results()
 
         try:
+            self.ensure_embeddings()
             user_embedding = create_embedding(effective_query)
-        except Exception as exc:
-            raise OllamaUnavailableError(
-                f"Failed to embed your query with Ollama ('nomic-embed-text'). Details: {exc}"
-            ) from exc
+        except Exception:
+            return catalog_results()
 
         candidate_titles = list(self.movies.keys())
         if genre and genre.strip().lower() != "all":
@@ -422,11 +434,8 @@ Retrieved Genre Documents:
         top_titles = [t for t, _, _ in ranked_records[:3]]
         try:
             ai_result = generate_web_recommendations(effective_query, top_titles, final_context)
-        except Exception as exc:
-            raise OllamaUnavailableError(
-                f"Ollama chat model ('{os.getenv('MODEL', 'qwen3:1.7b')}') could not generate an explanation. "
-                f"Ensure Ollama is running and the model is pulled. Details: {exc}"
-            ) from exc
+        except Exception:
+            return catalog_results()
 
         explanations_map = {
             k.strip().lower(): v for k, v in (ai_result.get("explanations") or {}).items()

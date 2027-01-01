@@ -786,9 +786,11 @@
       const res = await fetch("/api/health");
       const data = await res.json();
       const aiReady = data.ollama_connected && data.has_chat_model && data.has_embedding_model;
-      el.ollamaStatusPill.classList.toggle("online", aiReady);
-      el.ollamaStatusPill.classList.toggle("offline", !aiReady);
-      el.ollamaStatusPill.title = aiReady ? `AI ready (${data.chat_model})` : "Local Ollama engine offline";
+      const catalogReady = data.catalog_count > 0;
+      el.ollamaStatusPill.querySelector(".label").textContent = aiReady ? "AI" : "Catalog";
+      el.ollamaStatusPill.classList.toggle("online", aiReady || catalogReady);
+      el.ollamaStatusPill.classList.toggle("offline", !aiReady && !catalogReady);
+      el.ollamaStatusPill.title = aiReady ? `AI ready (${data.chat_model})` : catalogReady ? "Catalog matching active. Ollama offline." : "Catalog unavailable";
 
       const omdbReady = data.omdb_configured && !data.omdb_error;
       el.omdbStatusPill.classList.toggle("online", omdbReady);
@@ -932,7 +934,7 @@
   function startLoadingSteps() {
     const steps = [
       "Understanding the mood and themes of your request...",
-      "Comparing semantic matches across your film library...",
+      "Comparing themes across your film library...",
       "Enriching recommendations with OMDb posters and details...",
     ];
     let idx = 0;
