@@ -8,6 +8,8 @@ import requests
 
 from omdb_client import OMDB_HINTS
 
+_movie_ids = {"insidious": "tt1591095", "blade runner 2049": "tt1856101",
+              "ghilli": "tt0422320", "boss engira bhaskaran": "tt1606183"}
 _slots = threading.BoundedSemaphore(10)
 _locks = [threading.Lock() for _ in range(97)]
 _local = threading.local()
@@ -40,7 +42,11 @@ def _lookup(title, year, kind, language):
     query = {"query": title, "include_adult": "false"}
     if year:
         query["first_air_date_year" if tv else "primary_release_year"] = year
-    results = _get("search/" + kind, **query).get("results", [])
+    imdb = _movie_ids.get(title.casefold()) if not tv else None
+    if imdb:
+        results = _get("find/" + imdb, external_source="imdb_id").get("movie_results", [])
+    else:
+        results = _get("search/" + kind, **query).get("results", [])
     field = "name" if tv else "title"
     matches = [r for r in results if not r.get("adult") and r.get("poster_path")]
     if not matches:
