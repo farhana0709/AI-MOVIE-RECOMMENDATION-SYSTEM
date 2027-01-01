@@ -225,20 +225,31 @@
   }
 
   function attachCardTiltAndGlare(targetEl) {
-    if (isTouchDevice || prefersReducedMotion) return;
-    targetEl.addEventListener("pointermove", (e) => {
-      const rect = targetEl.getBoundingClientRect();
-      const px = (e.clientX - rect.left) / rect.width;
-      const py = (e.clientY - rect.top) / rect.height;
-      targetEl.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
-      targetEl.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
-      const rx = (0.5 - py) * 14;
-      const ry = (px - 0.5) * 16;
-      targetEl.style.transform = `translateY(-14px) scale(1.08) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
-    });
-    targetEl.addEventListener("pointerleave", () => {
-      targetEl.style.transform = "";
-    });
+    if (prefersReducedMotion) return;
+    let frame=0;
+    function reset(){
+      cancelAnimationFrame(frame);
+      frame=0;
+      targetEl.style.transform="";
+      targetEl.classList.remove("tracking");
+    }
+    function move(e){
+      if(frame || (e.pointerType==="mouse" && e.buttons))return;
+      frame=requestAnimationFrame(()=>{
+        frame=0;
+        const rect=targetEl.getBoundingClientRect();
+        const clamp=n=>Math.max(0,Math.min(1,n));
+        const x=clamp((e.clientX-rect.left)/rect.width);
+        const y=clamp((e.clientY-rect.top)/rect.height);
+        targetEl.classList.add("tracking");
+        targetEl.style.setProperty("--mx",x*100+"%");
+        targetEl.style.setProperty("--my",y*100+"%");
+        targetEl.style.transform="perspective(850px) translateY(-4px) rotateX("+((.5-y)*10)+"deg) rotateY("+((x-.5)*13)+"deg) scale(1.025)";
+      });
+    }
+    targetEl.addEventListener("pointermove",move);
+    targetEl.addEventListener("pointerdown",e=>e.pointerType==="touch"?move(e):reset());
+    for(const type of ["pointerleave","pointercancel","pointerup"])targetEl.addEventListener(type,reset);
   }
 
   async function initRankings(){
@@ -322,7 +333,7 @@
     if(!visible||!size||deck.hidden||deck.classList.contains("revealing"))return;
     const dt=previous ? Math.min(250,now-previous) : 0;
     previous=now;
-    phase=(phase+dt*fullTurn/10600)%fullTurn;
+    phase=(phase+dt*fullTurn/14000)%fullTurn;
     positionRing();
     frame=requestAnimationFrame(orbit);
   }
@@ -354,7 +365,7 @@
           deck.hidden=true;
           reveal(films[i%films.length]);
           mix.disabled=false;
-        },prefersReducedMotion?0:720);
+        },prefersReducedMotion?0:330);
       };
       deck.append(card);
       return p;
@@ -372,7 +383,7 @@
       {transform:card.style.transform},
       {transform:middle+" scale(1.55)",offset:.65},
       {transform:middle+" scale(1.55) rotateY(90deg)"}
-    ],{duration:720,easing:"ease-in-out",fill:"forwards"});
+    ],{duration:330,easing:"ease-in-out",fill:"forwards"});
   }
   function resetDeck(){
     generation++;
@@ -380,6 +391,25 @@
     result.textContent="Choose a mood or pick any moving card.";
     deal();
   }
+  // Start one matching request as the deck approaches the viewport.
+  let pendingPick;
+  function preparePick(){
+    const filters={language:el.aiLanguageSelect.value,genre:el.aiGenreSelect.value};
+    const key=JSON.stringify([state.activeMood,filters]);
+    if(pendingPick?.key===key)return pendingPick.promise;
+    const moods=el.moodGrid.querySelectorAll(".mood-pill");
+    const mood=state.activeMood || moods[Math.floor(Math.random()*moods.length)].dataset.mood;
+    const promise=fetch("/api/recommend",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({...filters,mood,top_k:10})})
+      .then(r=>r.ok?r.json():null).then(data=>data?.recommendations||null).catch(()=>null);
+    pendingPick={key,promise};
+    promise.then(rows=>{if(!rows && pendingPick?.promise===promise)pendingPick=null});
+    return promise;
+  }
+  const warmDeck=new IntersectionObserver(([entry])=>{
+    if(entry.isIntersecting){preparePick();warmDeck.disconnect()}
+  },{rootMargin:"250px"});
+  warmDeck.observe(deck);
   resetDeck();
   mix.onclick = () => drawFilms();
   async function drawFilms(preselected) {
@@ -390,13 +420,12 @@
     result.textContent = "Shuffling films…";
     if(preselected!==undefined)centerCard(deck.children[preselected]);
     try {
-      const [response] = await Promise.all([
-        fetch("/api/recommend",{method:"POST", headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({mood:state.activeMood || el.moodGrid.children[Math.floor(Math.random()*el.moodGrid.children.length)].dataset.mood,language:el.aiLanguageSelect.value,genre:el.aiGenreSelect.value,top_k:10})}),
-        new Promise(resolve=>setTimeout(resolve,prefersReducedMotion?0:730))
+      const request=preparePick();
+      pendingPick=null;
+      const [films]=await Promise.all([request,
+        new Promise(resolve=>setTimeout(resolve,prefersReducedMotion?0:preselected===undefined?150:330))
       ]);
-      if(!response.ok) throw Error();
-      const films = (await response.json()).recommendations;
+      if(!films)throw Error();
       if(current!==generation)return;
       if(!films.length){result.textContent="Try another genre or language."; return;}
       if(films.every(m=>historySet.has(m.title))) historySet.clear();
@@ -409,6 +438,12 @@
       const revealWinner=win=>{
       historySet.add(win.title);
       result.replaceChildren(spotlight(win));
+      if(win.poster_url){
+        const glow=document.createElement("img");
+        glow.alt="";glow.className="pickGlow";glow.src=win.poster_url;
+        result.prepend(glow);
+      }
+      if(visible)preparePick();
       const show = document.createElement("button");
       show.className="btn-subtle";
       show.textContent="See all picks";
@@ -424,7 +459,7 @@
         el.resultsSection.scrollIntoView({block:"start"});
       };
       result.append(show);
-      if(!prefersReducedMotion) result.animate([{opacity:0,transform:"perspective(800px) rotateY(-90deg)"},{opacity:1,transform:"none"}],{duration:500,easing:"ease-out"});
+      if(!prefersReducedMotion) result.animate([{opacity:0,transform:"perspective(800px) rotateY(-90deg)"},{opacity:1,transform:"none"}],{duration:270,easing:"ease-out"});
       mix.textContent="Pick another";
       };
       if(preselected===undefined)deal(pool,revealWinner);
@@ -690,16 +725,7 @@
 
     const posterWrap = card.querySelector(".movie-card-poster-wrap");
     wirePosterImage(posterWrap, movie);
-    if (!isTouchDevice && !prefersReducedMotion) {
-      posterWrap.addEventListener("pointermove", (e) => {
-        const rect = posterWrap.getBoundingClientRect();
-        const px = ((e.clientX - rect.left) / rect.width) * 100;
-        const py = ((e.clientY - rect.top) / rect.height) * 100;
-        posterWrap.style.setProperty("--mx", `${px.toFixed(1)}%`);
-        posterWrap.style.setProperty("--my", `${py.toFixed(1)}%`);
-      });
-    }
-
+    attachCardTiltAndGlare(posterWrap);
     const openFromCard = () => openMovieModal(movie, posterWrap);
     posterWrap.addEventListener("click", (e) => {
       if (e.target.closest(".js-wl-btn")) return;
