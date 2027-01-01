@@ -273,7 +273,7 @@
     const dt=previous ? Math.min(250,now-previous) : 0;
     previous=now;
     if(!particles.some(p=>p.hold)){
-      phase=(phase+dt*fullTurn/14000)%fullTurn;
+      phase=(phase+dt*fullTurn/10600)%fullTurn;
       positionRing();
     }
     frame=requestAnimationFrame(orbit);
@@ -295,9 +295,7 @@
       const card=document.createElement("button");
       const p={card,hold:false};
       card.className="secret";
-      const mark=["☾","✦","✧","◇","✶","✹"][i%6];
-      card.innerHTML=`<span><b>${mark}</b><small>CINEMIND</small></span>`;
-      if(i===0)card.classList.add("gold-moon");
+      card.innerHTML=`<span><b>✦</b><small>CINEMIND</small></span>`;
       card.setAttribute("aria-label","Pick mystery card "+(i+1));
       card.onpointerdown=()=>p.hold=true;
       card.onfocus=()=>p.hold=card.matches(":focus-visible");
