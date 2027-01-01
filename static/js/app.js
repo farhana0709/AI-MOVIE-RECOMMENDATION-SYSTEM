@@ -245,65 +245,136 @@
   const deck=document.querySelector("#deck"), historySet=new Set();
   const result=document.querySelector("#pick");
   let generation=0;
-  function deal(films, reveal){
-    const n=films.length;
-    const shuffled=Array.from({length:n},(_,i)=>i);
-    for(let i=n-1;i>0;i--){
-      const j=Math.floor(Math.random()*(i+1));
-      [shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];
+  const pauseDeck=document.querySelector("#pauseDeck");
+  let paused=prefersReducedMotion,visible=false,frame=0,previous=0,particles=[];
+  let width=0,height=0,size=0;
+  const rand=(low,high)=>low+Math.random()*(high-low);
+  function layoutDeck(){
+    if(!deck.clientWidth || !particles.length)return;
+    width=deck.clientWidth;height=deck.clientHeight;
+    const cols=Math.ceil(Math.sqrt(particles.length*width*1.5/height));
+    const rows=Math.ceil(particles.length/cols);
+    const dx=width/cols,dy=height/rows;
+    size=Math.min(100,dx*.78,dy*.51);
+    deck.style.setProperty("--size",size+"px");
+    particles.forEach((p,i)=>{
+      const across=Math.min(cols,particles.length-Math.floor(i/cols)*cols);
+      p.x=width/2+(i%cols-(across-1)/2+rand(-.07,.07))*dx;
+      p.y=(Math.floor(i/cols)+.5+rand(-.07,.07))*dy;
+      paint(p);
+    });
+  }
+  function paint(p){
+    p.card.style.transform=`translate3d(${p.x}px,${p.y}px,0) translate(-50%,-50%) rotate(${p.angle}deg)`;
+  }
+  function drift(now){
+    frame=0;
+    if(!visible||paused||deck.hidden||deck.classList.contains("revealing"))return;
+    const dt=Math.min(.04,(now-previous)/1000);
+    previous=now;
+    for(const p of particles){
+      if(p.hold) continue;
+      p.direction+=Math.sin(now*.001+p.phase)*dt*.75;
+      p.x+=Math.cos(p.direction)*p.speed*dt;
+      p.y+=Math.sin(p.direction)*p.speed*dt;
+      p.angle=15*Math.sin(now*.0008+p.phase);
     }
+    // Steer overlapping cards apart while keeping the hovered card still.
+    for(let i=0;i<particles.length;i++){
+      const p=particles[i];
+      for(let j=0;j<i;j++){
+        const q=particles[j],dx=(p.x-q.x)/size,dy=(p.y-q.y)/(size*1.5);
+        const distance=Math.hypot(dx,dy)||.001;
+        if(distance>=1.08)continue;
+        const push=(1.08-distance)*size/distance*(p.hold||q.hold?1:.5);
+        if(!p.hold){p.x+=dx*push;p.y+=dy*1.5*push;}
+        if(!q.hold){q.x-=dx*push;q.y-=dy*1.5*push;}
+      }
+    }
+    for(const p of particles){
+      if(p.hold)continue;
+      const mx=size*.68,my=size*.86;
+      if(p.x<mx||p.x>width-mx)p.direction=Math.PI-p.direction;
+      if(p.y<my||p.y>height-my)p.direction=-p.direction;
+      p.x=Math.max(mx,Math.min(width-mx,p.x));
+      p.y=Math.max(my,Math.min(height-my,p.y));
+      paint(p);
+    }
+    frame=requestAnimationFrame(drift);
+  }
+  function resumeDeck(){
+    if(!frame)frame=requestAnimationFrame(drift);
+    pauseDeck.textContent=paused?"Resume motion":"Pause motion";
+  }
+  pauseDeck.onclick=()=>{paused=!paused;resumeDeck();};
+  new ResizeObserver(layoutDeck).observe(deck);
+  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;resumeDeck();}).observe(deck);
+
+  function deal(films,reveal){
     deck.replaceChildren();
     deck.hidden=false;
+    pauseDeck.hidden=false;
     deck.classList.remove("revealing");
-    films.forEach((film,i)=>{
-      const pos=shuffled[i],card=document.createElement("button");
-      const jitter=amount=>(Math.random()-.5)*amount;
-      const topCount=Math.ceil(n/2),bottom=pos>=topCount;
-      const cols=bottom?n-topCount:topCount;
-      const col=bottom?pos-topCount:pos;
-      const x=(pos-(n-1)/2)*19+jitter(3);
-      const y=n===1?0:jitter(32);
-      card.className="secret";
+    particles=Array.from({length:innerWidth<650?12:18},(_,i)=>{
+      const card=document.createElement("button");
+      const p={card,speed:rand(25,56),direction:rand(0,Math.PI*2),angle:rand(-14,14),phase:rand(0,6.28)};
       card.type="button";
-      card.style.cssText=`--x:${x}%;--y:${y}%;--sx:${(col-(cols-1)/2)*30+jitter(3)}%;--sy:${n===1?0:(bottom?23:-23)+jitter(4)}%;--spin:${jitter(23)}deg;--delay:${i*68}ms`;
+      card.className="secret";
       card.innerHTML='<span><b>✦</b><small>CINEMIND</small></span>';
-      card.setAttribute("aria-label","Reveal card "+(i+1));
+      card.setAttribute("aria-label","Pick mystery card "+(i+1));
+      card.onpointerenter=card.onpointerdown=card.onfocus=()=>p.hold=true;
+      card.onpointerleave=card.onpointercancel=card.onblur=()=>p.hold=false;
       card.onclick=()=>{
         if(!reveal){drawFilms(i);return;}
         const current=generation;
         deck.querySelectorAll("button").forEach(c=>c.disabled=true);
         mix.disabled=true;
-        card.classList.add("chosen");
-        deck.classList.add("revealing");
-        result.textContent="Opening your pick…";
+        centerCard(card);
         setTimeout(()=>{
           if(generation!==current)return;
           deck.hidden=true;
-          reveal(film);
+          reveal(films[i%films.length]);
           mix.disabled=false;
-        },prefersReducedMotion?0:660);
+        },prefersReducedMotion?0:720);
       };
       deck.append(card);
+      return p;
     });
+    layoutDeck();
+    resumeDeck();
+  }
+  function centerCard(card){
+    pauseDeck.hidden=true;
+    deck.classList.add("revealing");
+    card.classList.add("chosen");
+    result.textContent="Opening your pick…";
+    const middle=`translate3d(${width/2}px,${height/2}px,0) translate(-50%,-50%)`;
+    if(!prefersReducedMotion)card.animate([
+      {transform:card.style.transform},
+      {transform:middle+" scale(1.55)",offset:.65},
+      {transform:middle+" scale(1.55) rotateY(90deg)"}
+    ],{duration:720,easing:"ease-in-out",fill:"forwards"});
   }
   function resetDeck(){
     generation++;
     mix.disabled=false;
-    result.textContent="Choose a mood or tap any card for a surprise.";
-    deal(Array(5).fill(null));
+    result.textContent="Choose a mood or pick any moving card.";
+    deal();
   }
   resetDeck();
   mix.onclick = () => drawFilms();
   async function drawFilms(preselected) {
     const current=++generation;
     mix.disabled = true;
-    deal(Array(5).fill(null)); deck.querySelectorAll("button").forEach(c=>c.disabled=true);
+    if(preselected===undefined)deal();
+    deck.querySelectorAll("button").forEach(c=>c.disabled=true);
     result.textContent = "Shuffling films…";
+    if(preselected!==undefined)centerCard(deck.children[preselected]);
     try {
       const [response] = await Promise.all([
         fetch("/api/recommend",{method:"POST", headers:{"Content-Type":"application/json"},
           body:JSON.stringify({mood:state.activeMood || el.moodGrid.children[Math.floor(Math.random()*el.moodGrid.children.length)].dataset.mood,language:el.aiLanguageSelect.value,genre:el.aiGenreSelect.value,top_k:10})}),
-        new Promise(resolve=>setTimeout(resolve,prefersReducedMotion?0:650))
+        new Promise(resolve=>setTimeout(resolve,prefersReducedMotion?0:730))
       ]);
       if(!response.ok) throw Error();
       const films = (await response.json()).recommendations;
@@ -337,16 +408,12 @@
       if(!prefersReducedMotion) result.animate([{opacity:0,transform:"perspective(800px) rotateY(-90deg)"},{opacity:1,transform:"none"}],{duration:500,easing:"ease-out"});
       mix.textContent="Pick another";
       };
-      if(preselected===undefined)deal(pool.slice(0,5),revealWinner);
+      if(preselected===undefined)deal(pool,revealWinner);
       else {
-        const card=deck.children[preselected];
-        card.classList.add("chosen");
-        deck.classList.add("revealing");
-        if(!prefersReducedMotion)await new Promise(resolve=>setTimeout(resolve,660));
         if(current===generation)revealWinner(pool[preselected%pool.length]);
       }
     } catch { if(current===generation) result.textContent="Couldn’t load films. Try again."; }
-    finally {if(current===generation){mix.disabled=false; if(!deck.querySelector("button:enabled"))deck.hidden=true;}}
+    finally {if(current===generation){mix.disabled=false; if(!deck.querySelector("button:enabled")){deck.hidden=true;pauseDeck.hidden=true;}}}
   };
 
   const guide=fetch("/static/film-guide.json").then(r=>r.json()).catch(()=>({}));
