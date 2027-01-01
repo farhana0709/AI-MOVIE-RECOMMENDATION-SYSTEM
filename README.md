@@ -1,5 +1,7 @@
 # AI Movie Recommendation System
 
+**[Open the full CineMind website](https://cinemind-vqhs.onrender.com/)**
+
 Describe what you want to watch and get three movie suggestions with an AI-generated answer.
 
 ## Built with
