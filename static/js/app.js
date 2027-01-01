@@ -255,12 +255,12 @@
     const cols=Math.ceil(Math.sqrt(particles.length*width*1.5/height));
     const rows=Math.ceil(particles.length/cols);
     const dx=width/cols,dy=height/rows;
-    size=Math.min(100,dx*.78,dy*.51);
+    size=Math.min(92,dx*.68,dy*.46);
     deck.style.setProperty("--size",size+"px");
     particles.forEach((p,i)=>{
       const across=Math.min(cols,particles.length-Math.floor(i/cols)*cols);
-      p.x=width/2+(i%cols-(across-1)/2+rand(-.07,.07))*dx;
-      p.y=(Math.floor(i/cols)+.5+rand(-.07,.07))*dy;
+      p.x=width/2+(i%cols-(across-1)/2+rand(-.13,.13))*dx;
+      p.y=(Math.floor(i/cols)+.5+rand(-.13,.13))*dy;
       paint(p);
     });
   }
@@ -269,33 +269,51 @@
   }
   function drift(now){
     frame=0;
-    if(!visible||paused||deck.hidden||deck.classList.contains("revealing"))return;
+    if(!visible||paused||!size||deck.hidden||deck.classList.contains("revealing"))return;
     const dt=Math.min(.04,(now-previous)/1000);
     previous=now;
     for(const p of particles){
       if(p.hold) continue;
-      p.direction+=Math.sin(now*.001+p.phase)*dt*.75;
+      // Each card has its own random steering clock, independent of the cursor.
+      if(now>=p.turnAt){
+        p.turnAt=now+rand(800,2400);
+        p.turn=rand(-2.25,2.25);
+        p.targetSpeed=rand(1.05,2.15)*size;
+      }
+      const step=1-Math.exp(-4*dt);
+      p.speed+=(p.targetSpeed-p.speed)*step;
+      p.direction+=p.turn*step;
+      p.turn*=1-step;
       p.x+=Math.cos(p.direction)*p.speed*dt;
       p.y+=Math.sin(p.direction)*p.speed*dt;
-      p.angle=15*Math.sin(now*.0008+p.phase);
+      p.angle=17*Math.sin(now*.0013+p.phase)+p.turn*3;
     }
-    // Steer overlapping cards apart while keeping the hovered card still.
+    // Deflect approaching cards so they cannot pin each other to an edge.
     for(let i=0;i<particles.length;i++){
       const p=particles[i];
       for(let j=0;j<i;j++){
-        const q=particles[j],dx=(p.x-q.x)/size,dy=(p.y-q.y)/(size*1.5);
-        const distance=Math.hypot(dx,dy)||.001;
-        if(distance>=1.08)continue;
-        const push=(1.08-distance)*size/distance*(p.hold||q.hold?1:.5);
-        if(!p.hold){p.x+=dx*push;p.y+=dy*1.5*push;}
-        if(!q.hold){q.x-=dx*push;q.y-=dy*1.5*push;}
+        const q=particles[j],dx=p.x-q.x,dy=p.y-q.y;
+        const d=Math.hypot(dx,dy/1.5)||.001;
+        if(d>=size*.98)continue;
+        const push=(size*.98-d)/d*(p.hold||q.hold?1:.5);
+        const normal=Math.atan2(dy/2.25,dx);
+        if(!p.hold){
+          p.x+=dx*push;p.y+=dy*push;
+          if(Math.cos(p.direction-normal)<0)p.direction=2*normal+Math.PI-p.direction;
+        }
+        if(!q.hold){
+          q.x-=dx*push;q.y-=dy*push;
+          if(Math.cos(q.direction-normal)>0)q.direction=2*normal+Math.PI-q.direction;
+        }
       }
     }
     for(const p of particles){
       if(p.hold)continue;
-      const mx=size*.68,my=size*.86;
-      if(p.x<mx||p.x>width-mx)p.direction=Math.PI-p.direction;
-      if(p.y<my||p.y>height-my)p.direction=-p.direction;
+      const mx=size*.72,my=size*.92;
+      if((p.x<mx && Math.cos(p.direction)<0)||(p.x>width-mx && Math.cos(p.direction)>0))
+        p.direction=Math.PI-p.direction;
+      if((p.y<my && Math.sin(p.direction)<0)||(p.y>height-my && Math.sin(p.direction)>0))
+        p.direction=-p.direction;
       p.x=Math.max(mx,Math.min(width-mx,p.x));
       p.y=Math.max(my,Math.min(height-my,p.y));
       paint(p);
@@ -317,7 +335,7 @@
     deck.classList.remove("revealing");
     particles=Array.from({length:innerWidth<650?12:18},(_,i)=>{
       const card=document.createElement("button");
-      const p={card,speed:rand(25,56),direction:rand(0,Math.PI*2),angle:rand(-14,14),phase:rand(0,6.28)};
+      const p={card,speed:rand(65,115),turnAt:0,direction:rand(0,Math.PI*2),angle:rand(-14,14),phase:rand(0,6.28)};
       card.type="button";
       card.className="secret";
       card.innerHTML='<span><b>✦</b><small>CINEMIND</small></span>';
