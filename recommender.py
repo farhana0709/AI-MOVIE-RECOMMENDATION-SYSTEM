@@ -193,7 +193,7 @@ class MovieRecommenderService:
 
     def _enrich_movie(self, movie_dict):
         enriched = dict(movie_dict)
-        omdb = omdb_client.fetch_movie(enriched["title"], year=enriched.get("year") or None)
+        omdb = omdb_client.fetch_movie(enriched["title"], year=enriched.get("year") or None, kind=enriched.get("kind","movie"))
         if omdb:
             enriched["poster_url"] = omdb.get("poster_url")
             enriched["rating"] = omdb.get("rating")
@@ -264,7 +264,7 @@ class MovieRecommenderService:
         return enriched
 
     def get_genres_and_languages(self):
-        genres = list(dict.fromkeys(m["genre"] for m in self.movies.values()))
+        genres = list(dict.fromkeys(m["genre"].lower() for m in self.movies.values()))
         languages = ["English", "Tamil", "Malayalam", "Hindi", "Telugu"]
         return {"genres": genres, "languages": languages}
 

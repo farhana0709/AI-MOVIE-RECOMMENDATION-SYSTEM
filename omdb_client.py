@@ -117,7 +117,7 @@ def get_auth_error():
     return _last_auth_error
 
 
-def _fetch_omdb_http(title_query, year=None):
+def _fetch_omdb_http(title_query, year=None, kind="movie"):
     global _last_auth_error, _last_checked_key
     api_key = _get_api_key()
     if not api_key:
@@ -133,7 +133,7 @@ def _fetch_omdb_http(title_query, year=None):
     params = {
         "apikey": api_key,
         "t": title_query,
-        "type": "movie",
+        "type": kind,
         "plot": "full",
     }
     if year:
@@ -207,11 +207,11 @@ def _normalize_omdb(raw, display_title=None):
     }
 
 
-def fetch_movie(title, year=None):
+def fetch_movie(title, year=None, kind="movie"):
     if not title or not is_configured():
         return None
 
-    cache_key = f"{title.strip().lower()}::{year or ''}"
+    cache_key = ("" if kind=="movie" else kind+":") + f"{title.strip().lower()}::{year or ''}"
     with _cache_lock:
         if cache_key in _cache["movies"]:
             cached = _cache["movies"][cache_key]
@@ -237,10 +237,10 @@ def fetch_movie(title, year=None):
         query_title = hint.get("t") or title.strip()
         target_year = year or hint.get("y")
 
-        raw = _fetch_omdb_http(query_title, target_year)
+        raw = _fetch_omdb_http(query_title, target_year, kind)
         # Fallback for titles like "'96" vs "96"
         if not raw and query_title != title.strip():
-            raw = _fetch_omdb_http(title.strip(), target_year)
+            raw = _fetch_omdb_http(title.strip(), target_year, kind)
 
         normalized = _normalize_omdb(raw, display_title=title.strip())
         if normalized:

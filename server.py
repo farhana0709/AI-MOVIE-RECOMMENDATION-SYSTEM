@@ -124,10 +124,31 @@ def api_trending():
     return jsonify(recommender.get_archive_picks(limit=limit))
 
 
+SERIES = {
+    "English": "Breaking Bad|2008|Crime;Dark Matter|2024|Sci-Fi;The Bear|2022|Drama;Sherlock|2010|Mystery;Stranger Things|2016|Fantasy",
+    "Korean": "Crash Landing on You|2019|Romance;Signal|2016|Crime;Kingdom|2019|Horror;Reply 1988|2015|Drama;Extraordinary Attorney Woo|2022|Drama",
+    "Chinese": "Hidden Love|2023|Romance;Reset|2022|Thriller;The Untamed|2019|Fantasy;When I Fly Towards You|2023|Romance;The Bad Kids|2020|Crime",
+    "Japanese": "Alice in Borderland|2020|Thriller;First Love|2022|Romance;Death Note|2006|Animation;Midnight Diner|2009|Drama;Erased|2016|Mystery",
+    "Hindi": "Panchayat|2020|Comedy;The Family Man|2019|Thriller;Delhi Crime|2019|Crime;Kota Factory|2019|Drama;Farzi|2023|Crime",
+    "Tamil": "Suzhal - The Vortex|2022|Mystery;Vadhandhi: The Fable of Velonie|2022|Crime;Vilangu|2022|Thriller;Ayali|2023|Drama;Modern Love Chennai|2023|Romance",
+}
+
+
+@app.get("/api/series/<language>")
+def series(language):
+    if language not in SERIES:
+        return jsonify([]), 404
+    shows = []
+    for row in SERIES[language].split(";"):
+        title, year, genre = row.split("|")
+        shows.append(dict(title=title, year=year, genre=genre, language=language, kind="series"))
+    return jsonify(recommender._enrich_batch(shows))
+
+
 @app.route("/api/cinema/tamil", methods=["GET"])
 def api_tamil_cinema():
     limit = request.args.get("limit", default=9, type=int)
-    limit = max(1, min(limit, 20))
+    limit = max(1, min(limit, 37))
     return jsonify(recommender.get_tamil_cinema(limit=limit))
 
 

@@ -190,5 +190,165 @@
     "genre": "comedy",
     "language_code": "en",
     "description": "A hotel concierge and a young lobby boy race through a funny adventure involving a stolen painting."
+  },
+  {
+    "title": "Thuppakki",
+    "year": "2012",
+    "genre": "action",
+    "language": "Tamil",
+    "language_code": "ta",
+    "description": "A soldier home on leave uncovers a sleeper cell in Mumbai."
+  },
+  {
+    "title": "Ghilli",
+    "year": "2005",
+    "genre": "action",
+    "language": "Tamil",
+    "language_code": "ta",
+    "description": "A kabaddi player helps a stranger escape a powerful pursuer."
+  },
+  {
+    "title": "Imaikkaa Nodigal",
+    "year": "2018",
+    "genre": "thriller",
+    "language": "Tamil",
+    "language_code": "ta",
+    "description": "An investigator faces a killer who knows her past."
+  },
+  {
+    "title": "Dhuruvangal Pathinaaru",
+    "year": "2016",
+    "genre": "thriller",
+    "language": "Tamil",
+    "language_code": "ta",
+    "description": "A former policeman revisits a confusing night of clues."
+  },
+  {
+    "title": "Pariyerum Perumal",
+    "year": "2018",
+    "genre": "drama",
+    "language": "Tamil",
+    "language_code": "ta",
+    "description": "A law student confronts caste prejudice and fights for dignity."
+  },
+  {
+    "title": "Chithha",
+    "year": "2023",
+    "genre": "drama",
+    "language": "Tamil",
+    "language_code": "ta",
+    "description": "A close family faces a crisis when a child disappears."
+  },
+  {
+    "title": "Vinnaithaandi Varuvaayaa",
+    "year": "2010",
+    "genre": "romance",
+    "language": "Tamil",
+    "language_code": "ta",
+    "description": "An aspiring filmmaker falls for his upstairs neighbour."
+  },
+  {
+    "title": "Good Night",
+    "year": "2023",
+    "genre": "romance",
+    "language": "Tamil",
+    "language_code": "ta",
+    "description": "A young couple tries to live with a very loud snoring problem."
+  },
+  {
+    "title": "Boss Engira Bhaskaran",
+    "year": "2010",
+    "genre": "comedy",
+    "language": "Tamil",
+    "language_code": "ta",
+    "description": "A carefree man attempts to prove himself by starting a tutoring centre."
+  },
+  {
+    "title": "Naduvula Konjam Pakkatha Kaanom",
+    "year": "2012",
+    "genre": "comedy",
+    "language": "Tamil",
+    "language_code": "ta",
+    "description": "Friends scramble when a groom loses his memory before his wedding."
+  },
+  {
+    "title": "Vikram Vedha",
+    "year": "2017",
+    "genre": "crime",
+    "language": "Tamil",
+    "language_code": "ta",
+    "description": "A gangster challenges a police officer with three moral puzzles."
+  },
+  {
+    "title": "Theeran Adhigaaram Ondru",
+    "year": "2017",
+    "genre": "crime",
+    "language": "Tamil",
+    "language_code": "ta",
+    "description": "A police team follows clues across India to catch a gang of robbers."
+  },
+  {
+    "title": "Pizza",
+    "year": "2012",
+    "genre": "horror",
+    "language": "Tamil",
+    "language_code": "ta",
+    "description": "A delivery at a strange house turns into a nightmare."
+  },
+  {
+    "title": "Maya",
+    "year": "2015",
+    "genre": "horror",
+    "language": "Tamil",
+    "language_code": "ta",
+    "description": "A single mother discovers a connection to a haunting film."
+  },
+  {
+    "title": "Indru Netru Naalai",
+    "year": "2015",
+    "genre": "sci-Fi",
+    "language": "Tamil",
+    "language_code": "ta",
+    "description": "Two friends discover a time machine and try to profit from it."
+  },
+  {
+    "title": "24",
+    "year": "2016",
+    "genre": "sci-Fi",
+    "language": "Tamil",
+    "language_code": "ta",
+    "description": "A watchmaker inherits an invention that can change time."
+  },
+  {
+    "title": "Maaveeran",
+    "year": "2023",
+    "genre": "fantasy",
+    "language": "Tamil",
+    "language_code": "ta",
+    "description": "A timid cartoonist hears a voice narrating his future."
+  },
+  {
+    "title": "Aayirathil Oruvan",
+    "year": "2010",
+    "genre": "fantasy",
+    "language": "Tamil",
+    "language_code": "ta",
+    "description": "An expedition searches for a lost Chola settlement."
+  },
+  {
+    "title": "Kochadaiiyaan",
+    "year": "2014",
+    "genre": "animation",
+    "language": "Tamil",
+    "language_code": "ta",
+    "description": "A warrior sets out to restore his father's honour."
+  },
+  {
+    "title": "Inimey Nangathan",
+    "year": "2007",
+    "genre": "animation",
+    "language": "Tamil",
+    "language_code": "ta",
+    "description": "Four friends embark on a magical treasure hunt."
   }
 ]

@@ -143,7 +143,7 @@
         rating: movie.rating || null,
         language: movie.language || "",
         writer: movie.writer || "", imdb_id: movie.imdb_id || "", director: movie.director || "",
-        actors: movie.actors || "",
+        kind: movie.kind, actors: movie.actors || "",
         runtime: movie.runtime || "",
         plot: movie.plot || movie.description || "",
         poster_url: movie.poster_url || null,
@@ -248,7 +248,8 @@
     const perPage=20;
     function render(scroll=false){
       const q=node("Search").value.toLowerCase().trim();
-      const list=films.slice(0,limit).filter(f=>f.title.toLowerCase().includes(q));
+      const genre=node("Genre").value;
+      const list=films.filter(f=>!genre||f.genre.split(", ").includes(genre)).slice(0,limit).map((f,i)=>({...f,rank:i+1})).filter(f=>f.title.toLowerCase().includes(q));
       const offset=index*perPage, end=Math.min(offset+perPage,list.length);
       node("Count").textContent=list.length?(offset+1)+"–"+end+" of "+list.length:"No matches in the Top "+limit;
       grid.replaceChildren(...list.slice(offset,end).map(f=>{
@@ -272,13 +273,15 @@
     let films;
     try{
       const response=await fetch("/static/rankings.json");
-      films=(await response.json()).map((m,i)=>({...m,rank:i+1,description:"IMDb snapshot · "+m.rating+"/10 from "+m.votes.toLocaleString("en-IN")+" votes."}));
+      films=(await response.json()).concat(await (await fetch("/static/rankings-more.json")).json()).map((m,i)=>({...m,rank:i+1,description:"IMDb snapshot · "+m.rating+"/10 from "+m.votes.toLocaleString("en-IN")+" votes."}));
     }catch{
       node("Count").textContent="Couldn’t load rankings. Refresh to retry.";
       return;
     }
+    for(const genre of [...new Set(films.flatMap(f=>f.genre.split(", ")))].sort())node("Genre").add(new Option(genre,genre));
+    node("Genre").onchange=()=>{index=0;render()};
     tabs.forEach((tab,i)=>tab.onclick=()=>{
-      limit=[100,200,500][i];index=0;
+      limit=[100,200,500,1000][i];index=0;
       tabs.forEach(t=>{t.classList.toggle("active",t===tab);t.setAttribute("aria-pressed",String(t===tab));});
       render();
     });
@@ -405,7 +408,7 @@
       result.textContent="Pick any card";mix.textContent="Shuffle again";
       const revealWinner=win=>{
       historySet.add(win.title);
-      result.replaceChildren(createMovieCard(win));
+      result.replaceChildren(spotlight(win));
       const show = document.createElement("button");
       show.className="btn-subtle";
       show.textContent="See all picks";
@@ -433,13 +436,120 @@
   };
 
   const guide=fetch("/static/film-guide.json").then(r=>r.json()).catch(()=>({}));
+  const portraits=new Map();
+  function castStrip(movie){
+    const strip=document.createElement('div');
+    strip.className='castStrip';
+    for(const name of (movie.actors||'').split(',').map(s=>s.trim()).filter(Boolean).slice(0,4)){
+      const link=document.createElement('a'), face=document.createElement('span');
+      face.textContent=name.split(' ').map(n=>n[0]).slice(0,2).join('');
+      link.append(face,name);strip.append(link);
+      if(!portraits.has(name))portraits.set(name,(async()=>{
+        try {
+          const rows=await (await fetch('https://api.tvmaze.com/search/people?q='+encodeURIComponent(name))).json();
+          const hit=rows.find(x=>x.person.name.toLowerCase()===name.toLowerCase()&&x.person.image);
+          if(hit)return [hit.person.image.medium,hit.person.url,'TVmaze'];
+        }catch{}
+        const wiki=await (await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(name.replaceAll(' ','_')))).json();
+        if(wiki.thumbnail&&/actor|actress|performer/i.test(wiki.description))return [wiki.thumbnail.source,wiki.content_urls.desktop.page,'Wikipedia'];
+      })().catch(()=>null));
+      portraits.get(name).then(data=>{
+        if(!data)return;
+        const img=new Image();
+        img.alt='';img.onload=()=>{face.replaceChildren(img);link.href=data[1];link.title='Photo source · '+data[2];link.target='_blank';link.rel='noopener noreferrer'};
+        img.src=data[0];
+      });
+    }
+    return strip;
+  }
+
+  function spotlight(movie){
+    const row=document.createElement('div');
+    row.className='spotlight';
+    const copy=document.createElement('div');
+    copy.innerHTML='<small>✦ &nbsp; IN THE SPOTLIGHT</small><h4>'+esc(movie.title)+'</h4><div>'+esc([movie.year,movie.language,movie.genre,movie.runtime].filter(Boolean).join(' · '))+'</div><p>'+esc(movie.plot||movie.description||'')+'</p>';
+    if(movie.director)copy.append('Directed by '+movie.director);
+    const side=document.createElement('div');
+    side.className='spotSide';
+    if(movie.actors){
+      side.innerHTML='<small>IN THE CAST</small>';
+      side.append(castStrip(movie));
+    }
+    const details=document.createElement('button');
+    details.className='btn-subtle';details.textContent='View full details';
+    const card=createMovieCard(movie);
+    details.onclick=()=>openMovieModal(movie,card.firstElementChild);
+    guide.then(data=>{
+      const entry=data[movie.title.toLowerCase()];
+      if(!entry?.platforms?.length)return;
+      const list=document.createElement('div');list.className='providers';
+      for(const name of entry.platforms.slice(0,3)){
+        const tag=document.createElement('span');tag.className='modal-badge';
+        tag.append(providerIcon(name),name);list.append(tag);
+      }
+      const label=document.createElement('small');label.textContent=entry.rent?'RENT IN INDIA':'AVAILABLE ON · INDIA';
+      side.insertBefore(label,details);side.insertBefore(list,details);
+    });
+    side.append(details);
+    row.append(copy,card,side);
+    return row;
+  }
+
+  const domains={'Netflix':'netflix.com','Prime Video':'primevideo.com','Amazon Video':'primevideo.com','Amazon Prime Video':'primevideo.com','JioHotstar':'hotstar.com','SonyLIV':'sonyliv.com','ZEE5':'zee5.com','Sun NXT':'sunnxt.com','MX Player':'mxplayer.in','ManoramaMax':'manoramamax.com','Apple TV Store':'tv.apple.com','Lionsgate Play':'lionsgateplay.com','Vi Movies & TV':'myvi.in','Goldmines Play Amazon Channel':'primevideo.com','Movie Sphere+':'primevideo.com','aha':'aha.video','Google Play Movies':'play.google.com','YouTube':'youtube.com'};
+  function providerIcon(name,path){
+    const icon=document.createElement('span');icon.className='ottLogo';icon.textContent=name[0];
+    const domain=domains[name]||(/amazon|prime video/i.test(name)?'primevideo.com':'');
+    if(domain||path){
+      const img=new Image();img.alt='';
+      img.onload=()=>icon.replaceChildren(img);
+      img.src=path?'https://image.tmdb.org/t/p/w92'+path:'https://www.google.com/s2/favicons?sz=64&domain='+domain;
+    }
+    return icon;
+  }
+
+  function initSeries(){
+    const tabs=document.querySelector('#seriesTabs'),grid=document.querySelector('#seriesGrid'),stack=document.querySelector('#seriesStack');
+    let active,shows=[];
+    function draw(){
+      grid.replaceChildren(...shows.map(m=>createMovieCard(m)));
+      stack.replaceChildren(...shows.slice(0,3).map(m=>{
+        const layer=document.createElement('span');
+        layer.textContent=m.title;
+        if(m.poster_url){const img=new Image();img.alt='';img.onload=()=>layer.replaceChildren(img);img.src=m.poster_url}
+        return layer;
+      }));
+      stack.disabled=false;
+      if(!prefersReducedMotion)grid.animate([{opacity:.3,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:360});
+    }
+    stack.onclick=()=>{
+      shows.push(shows.shift());draw();
+      if(!prefersReducedMotion)stack.firstChild.animate([{transform:'translate(-55px,-14px) rotate(-25deg)'},{transform:'rotate(4deg)'}],{duration:540,easing:'cubic-bezier(.2,1.5,.4,1)'});
+    };
+    for(const language of ['English','Korean','Chinese','Japanese','Hindi','Tamil']){
+      const btn=document.createElement('button');btn.className='genre-chip';btn.textContent=language;
+      tabs.append(btn);
+      btn.onclick=async()=>{
+        active=btn;
+        for(const b of tabs.children){b.classList.toggle('active',b===btn);b.setAttribute('aria-pressed',String(b===btn))}
+        stack.disabled=true;stack.replaceChildren();grid.textContent='Loading series…';
+        try{
+          const response=await fetch('/api/series/'+language);
+          if(!response.ok)throw Error();
+          const data=await response.json();
+          if(active===btn){shows=data;draw()}
+        }catch{if(active===btn)grid.textContent='Select a language to retry.'}
+      };
+    }
+    tabs.firstChild.click();
+  }
+
   function filmExtras(movie) {
     const root=document.createElement("div");
     document.querySelector("#extras").replaceChildren(root);
     const film=movie.title;
     const key="seen:"+film;
     root.innerHTML=`
-      <div class="people">${[["Cast",movie.actors],["Director",movie.director],["Screenplay / story",movie.writer]].filter(x=>x[1]).map(([role,name])=>`<p><b>${role}</b> ${esc(name)}</p>`).join("")}</div>
+      <div class="people">${[["Director",movie.director],["Screenplay / story",movie.writer]].filter(x=>x[1]).map(([role,name])=>`<p><b>${role}</b> ${esc(name)}</p>`).join("")}</div>
       <button type="button" class="btn-subtle watched"></button>
       <div class="personal"><button class="btn-subtle fav"></button><div class="stars"></div></div>
       <h3>Available on</h3><div class="providers" aria-label="Streaming in India">Checking India listings…</div>
@@ -449,6 +559,7 @@
       <label><input type="checkbox"> Contains spoilers</label> <button class="btn-subtle">Post publicly</button></form>
       <small>Anonymous comments may reset when the server restarts.</small>
       <p role="status"></p></details>`;
+    root.querySelector(".people").before(castStrip(movie));
     const seen=root.querySelector(".watched");
     const drawSeen=()=>seen.textContent=localStorage.getItem(key)?"✓ Watched":"Mark watched";
     drawSeen();
@@ -467,14 +578,14 @@
     }
     draw();
     const box=root.querySelector(".providers");
-    function showProviders(names,rental,url){
+    function showProviders(names,rental,url,logos={}){
       box.replaceChildren();
       if(!names.length)box.textContent="No Indian listing found";
       else if(rental)box.append("Rent · ");
       for(const name of names){
         const badge=document.createElement("span");
         badge.className="modal-badge";
-        badge.textContent=name;
+        badge.append(providerIcon(name,logos[name]),name);
         box.append(badge);
       }
       if(url){
@@ -505,7 +616,7 @@
     if(movie.imdb_id) fetch("/api/watch/"+encodeURIComponent(movie.imdb_id)).then(r=>r.json()).then(data=>{
       const streams=["Subscription","Free","With ads"].flatMap(k=>data[k]||[]);
       const names=[...new Set(streams.length?streams:data.Rent||[])];
-      if(names.length){live=true;showProviders(names,!streams.length);}
+      if(names.length){live=true;showProviders(names,!streams.length,null,data.logos);}
     }).catch(()=>{});
     const form=root.querySelector("form"), notes=root.querySelector(".notes"), info=root.querySelector("[role=status]");
     async function load(body) {
@@ -1019,7 +1130,8 @@
       el.modalAiBox.classList.add("hidden");
     }
 
-    const similar = getSimilarCatalogMovies(movie);
+    el.modalSimilarBtn.hidden=movie.kind==="series";
+    const similar = movie.kind==="series"?[]:getSimilarCatalogMovies(movie);
     if (similar.length) {
       el.modalSimilarStrip.innerHTML = "";
       similar.forEach((sim) => {
@@ -1446,7 +1558,8 @@
   loadFeatured();
   loadCatalog();
   initRankings();
-  loadSectionCarousel("/api/cinema/tamil?limit=17", el.tamilGrid);
+  initSeries();
+  loadSectionCarousel("/api/cinema/tamil?limit=37", el.tamilGrid);
   loadSectionCarousel("/api/cinema/hollywood?limit=18", el.hollywoodGrid);
   loadSectionCarousel("/api/archive?limit=10", el.archiveGrid);
 })();

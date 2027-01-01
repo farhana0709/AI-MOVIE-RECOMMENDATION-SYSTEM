@@ -55,13 +55,17 @@ def providers(imdb, hour):
                          params=dict(params, api_key=os.environ["TMDB_API_KEY"]), timeout=4)
         r.raise_for_status()
         return r.json()
-    films = fetch("find/" + imdb, external_source="imdb_id").get("movie_results", [])
+    films = fetch("find/" + imdb, external_source="imdb_id")
+    kind = "movie" if films.get("movie_results") else "tv"
+    films = films.get(kind + "_results", [])
     if not films:
         return {}
-    india = fetch(f"movie/{int(films[0]['id'])}/watch/providers").get("results", {}).get("IN", {})
-    return {label: [item["provider_name"] for item in india[key]]
+    india = fetch(f"{kind}/{int(films[0]['id'])}/watch/providers").get("results", {}).get("IN", {})
+    result = {label: [item["provider_name"] for item in india[key]]
             for key, label in [("flatrate","Subscription"),("free","Free"),("ads","With ads"),("rent","Rent"),("buy","Buy")]
             if india.get(key)}
+    result["logos"] = {item["provider_name"]: item["logo_path"] for key in ("flatrate","free","ads","rent") for item in india.get(key, []) if item.get("logo_path")}
+    return result
 
 
 @community.get("/api/watch/<imdb>")
