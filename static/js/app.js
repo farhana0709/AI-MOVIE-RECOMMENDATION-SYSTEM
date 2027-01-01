@@ -224,34 +224,6 @@
     }
   }
 
-  function attachCardTiltAndGlare(targetEl) {
-    if (prefersReducedMotion) return;
-    let frame=0;
-    function reset(){
-      cancelAnimationFrame(frame);
-      frame=0;
-      targetEl.style.transform="";
-      targetEl.classList.remove("tracking");
-    }
-    function move(e){
-      if(frame || (e.pointerType==="mouse" && e.buttons))return;
-      frame=requestAnimationFrame(()=>{
-        frame=0;
-        const rect=targetEl.getBoundingClientRect();
-        const clamp=n=>Math.max(0,Math.min(1,n));
-        const x=clamp((e.clientX-rect.left)/rect.width);
-        const y=clamp((e.clientY-rect.top)/rect.height);
-        targetEl.classList.add("tracking");
-        targetEl.style.setProperty("--mx",x*100+"%");
-        targetEl.style.setProperty("--my",y*100+"%");
-        targetEl.style.transform="perspective(850px) translateY(-4px) rotateX("+((.5-y)*10)+"deg) rotateY("+((x-.5)*13)+"deg) scale(1.025)";
-      });
-    }
-    targetEl.addEventListener("pointermove",move);
-    targetEl.addEventListener("pointerdown",e=>e.pointerType==="touch"?move(e):reset());
-    for(const type of ["pointerleave","pointercancel","pointerup"])targetEl.addEventListener(type,reset);
-  }
-
   async function initRankings(){
     const node=id=>document.getElementById("chart"+id);
     const tabs=[...node("Tabs").children], grid=node("Grid"), page=node("Page");
@@ -704,7 +676,6 @@
         ${posterMediaHtml(movie, false)}
         ${movie.rating ? `<span class="card-rating-pill">★ ${esc(movie.rating)}</span>` : ""}
         ${showMatch && movie.match_percent ? `<span class="card-match-pill">${movie.match_percent}% match</span>` : ""}
-        <div class="poster-glare"></div>
         <div class="poster-hover-card-overlay">
           <div class="hover-title">${esc(movie.title)}</div>
           <div class="hover-meta">${esc(metaLine)}</div>
@@ -725,7 +696,6 @@
 
     const posterWrap = card.querySelector(".movie-card-poster-wrap");
     wirePosterImage(posterWrap, movie);
-    attachCardTiltAndGlare(posterWrap);
     const openFromCard = () => openMovieModal(movie, posterWrap);
     posterWrap.addEventListener("click", (e) => {
       if (e.target.closest(".js-wl-btn")) return;
@@ -882,7 +852,6 @@
         <div class="hero-card-float" style="--float-dur: ${(4.8 + (idx % 3) * 0.8).toFixed(1)}s; --float-delay: ${(idx * -0.65).toFixed(2)}s;">
           <div class="hero-card-tilt">
             ${posterMediaHtml(movie, true)}
-            <div class="poster-glare"></div>
             <div class="poster-hover-card-overlay">
               <div class="hover-title">${esc(movie.title)}</div>
               <div class="hover-meta">${esc(meta)}</div>
@@ -899,7 +868,6 @@
 
       const tiltCard = slot.querySelector(".hero-card-tilt");
       wirePosterImage(tiltCard, movie);
-      attachCardTiltAndGlare(tiltCard);
 
       tiltCard.addEventListener("click", (e) => {
         if (e.target.closest(".js-hero-wl")) return;

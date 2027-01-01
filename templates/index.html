@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CineMind — Interactive Movie Discovery</title>
-  <link rel="icon" type="image/svg+xml" href="/static/cinemind.svg" />
+  <link rel="icon" type="image/svg+xml" href="/static/cinemind.svg?v=classic" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='motion2') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='classic3') }}" />
 </head>
 <body>
   <div class="film-grain" aria-hidden="true"></div>
@@ -430,6 +430,6 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
-  <script src="{{ url_for('static', filename='js/app.js', v='motion2') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/app.js', v='classic3') }}" defer></script>
 </body>
 </html>
