@@ -1551,3 +1551,4 @@ select {
 #deck::after{content:"Pick a card";left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap;color:#ffe3a4;font:italic clamp(23px,5vw,45px) "Instrument Serif",Georgia,serif;text-shadow:0 2px 20px #ffbb4366}
 #deck.revealing::after,#deck.revealing::before{opacity:0}
 @media(max-width:440px){.secret small{display:none}.secret span:before,.secret span:after{font-size:9px}}
+#deck .gold-moon{background:linear-gradient(135deg,#f1ad40,#ffe7a2 48%,#ce7c1f);color:#690f1d;border-color:#ffe6a0;box-shadow:0 0 22px #ffb3309e}#deck .gold-moon :is(span,b){border-color:#881523;outline-color:#88152380}

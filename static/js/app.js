@@ -270,16 +270,16 @@
   function orbit(now){
     frame=0;
     if(!visible||paused||!size||deck.hidden||deck.classList.contains("revealing"))return;
-    const dt=Math.min(60,now-previous);
+    const dt=previous ? Math.min(250,now-previous) : 0;
     previous=now;
     if(!particles.some(p=>p.hold)){
-      phase=(phase+dt*fullTurn/24000)%fullTurn;
+      phase=(phase+dt*fullTurn/14000)%fullTurn;
       positionRing();
     }
     frame=requestAnimationFrame(orbit);
   }
   function resumeDeck(){
-    if(!frame)frame=requestAnimationFrame(orbit);
+    if(!frame){previous=0;frame=requestAnimationFrame(orbit);}
     pauseDeck.textContent=paused?"Resume motion":"Pause motion";
   }
   pauseDeck.onclick=()=>{paused=!paused;resumeDeck();};
@@ -295,7 +295,9 @@
       const card=document.createElement("button");
       const p={card,hold:false};
       card.className="secret";
-      card.innerHTML='<span><b>✦</b><small>CINEMIND</small></span>';
+      const mark=["☾","✦","✧","◇","✶","✹"][i%6];
+      card.innerHTML=`<span><b>${mark}</b><small>CINEMIND</small></span>`;
+      if(i===0)card.classList.add("gold-moon");
       card.setAttribute("aria-label","Pick mystery card "+(i+1));
       card.onpointerdown=()=>p.hold=true;
       card.onfocus=()=>p.hold=card.matches(":focus-visible");
