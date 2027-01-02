@@ -150,7 +150,7 @@ def series(language):
 @app.route("/api/cinema/tamil", methods=["GET"])
 def api_tamil_cinema():
     limit = request.args.get("limit", default=9, type=int)
-    limit = max(1, min(limit, 37))
+    limit = max(1, min(limit, 57))
     return jsonify(recommender.get_tamil_cinema(limit=limit))
 
 

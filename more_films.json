@@ -350,5 +350,285 @@
     "language": "Tamil",
     "language_code": "ta",
     "description": "Four friends embark on a magical treasure hunt."
+  },
+  {
+    "title": "Dragon",
+    "year": "2025",
+    "genre": "comedy",
+    "description": "A college dropout risks his career when his unfinished degree catches up with him.",
+    "language": "Tamil",
+    "language_code": "ta"
+  },
+  {
+    "title": "Tourist Family",
+    "year": "2025",
+    "genre": "comedy",
+    "description": "A Sri Lankan family starts over in Chennai and brings a neighbourhood together.",
+    "language": "Tamil",
+    "language_code": "ta"
+  },
+  {
+    "title": "Lubber Pandhu",
+    "year": "2024",
+    "genre": "drama",
+    "description": "A village cricket rivalry gets personal when romance enters the pitch.",
+    "language": "Tamil",
+    "language_code": "ta"
+  },
+  {
+    "title": "Lover",
+    "year": "2024",
+    "genre": "romance",
+    "description": "A young woman questions the future of a troubled relationship.",
+    "language": "Tamil",
+    "language_code": "ta"
+  },
+  {
+    "title": "Vaazhai",
+    "year": "2024",
+    "genre": "drama",
+    "description": "A schoolboy dreams of escaping weekends working on banana plantations.",
+    "language": "Tamil",
+    "language_code": "ta"
+  },
+  {
+    "title": "Por Thozhil",
+    "year": "2023",
+    "genre": "crime",
+    "description": "A rookie cop and a veteran investigate a series of murders in Trichy.",
+    "language": "Tamil",
+    "language_code": "ta"
+  },
+  {
+    "title": "Dada",
+    "year": "2023",
+    "genre": "drama",
+    "description": "An unexpected pregnancy forces a college student to learn how to be a father.",
+    "language": "Tamil",
+    "language_code": "ta"
+  },
+  {
+    "title": "Mark Antony",
+    "year": "2023",
+    "genre": "sci-Fi",
+    "description": "A phone that calls the past gives two friends a chance to rewrite gangster history.",
+    "language": "Tamil",
+    "language_code": "ta"
+  },
+  {
+    "title": "Jigarthanda DoubleX",
+    "year": "2023",
+    "genre": "action",
+    "description": "A filmmaker and a gangster set out to make a western in Tamil Nadu.",
+    "language": "Tamil",
+    "language_code": "ta"
+  },
+  {
+    "title": "Love Today",
+    "year": "2022",
+    "genre": "romance",
+    "description": "Two lovers swap phones and discover how little they know about each other.",
+    "language": "Tamil",
+    "language_code": "ta"
+  },
+  {
+    "title": "Gargi",
+    "year": "2022",
+    "genre": "thriller",
+    "description": "A teacher searches for the truth after her father is arrested.",
+    "language": "Tamil",
+    "language_code": "ta"
+  },
+  {
+    "title": "Ponniyin Selvan: Part I",
+    "year": "2022",
+    "genre": "action",
+    "description": "A messenger races across the Chola kingdom as a royal conspiracy unfolds.",
+    "language": "Tamil",
+    "language_code": "ta"
+  },
+  {
+    "title": "Maanaadu",
+    "year": "2021",
+    "genre": "sci-Fi",
+    "description": "A man trapped in a time loop tries to prevent an assassination.",
+    "language": "Tamil",
+    "language_code": "ta"
+  },
+  {
+    "title": "Doctor",
+    "year": "2021",
+    "genre": "comedy",
+    "description": "A military doctor assembles an unlikely rescue team to find a missing girl.",
+    "language": "Tamil",
+    "language_code": "ta"
+  },
+  {
+    "title": "Game Over",
+    "year": "2019",
+    "genre": "horror",
+    "description": "A game designer faces a terrifying home invasion.",
+    "language": "Tamil",
+    "language_code": "ta"
+  },
+  {
+    "title": "Aramm",
+    "year": "2017",
+    "genre": "drama",
+    "description": "A district collector coordinates the rescue of a child trapped in a borewell.",
+    "language": "Tamil",
+    "language_code": "ta"
+  },
+  {
+    "title": "Demonte Colony",
+    "year": "2015",
+    "genre": "horror",
+    "description": "Friends bring a haunting home after exploring an abandoned mansion.",
+    "language": "Tamil",
+    "language_code": "ta"
+  },
+  {
+    "title": "Soodhu Kavvum",
+    "year": "2013",
+    "genre": "crime",
+    "description": "A kidnapping scheme goes wrong when the target has a plan of his own.",
+    "language": "Tamil",
+    "language_code": "ta"
+  },
+  {
+    "title": "Naan Ee",
+    "year": "2012",
+    "genre": "fantasy",
+    "description": "A man returns as a housefly to protect the woman he loves.",
+    "language": "Tamil",
+    "language_code": "ta"
+  },
+  {
+    "title": "Alaipayuthey",
+    "year": "2000",
+    "genre": "romance",
+    "description": "A secret marriage tests a young couple after the excitement of courtship.",
+    "language": "Tamil",
+    "language_code": "ta"
+  },
+  {
+    "title": "Inside Out 2",
+    "year": "2024",
+    "genre": "animation",
+    "description": "Anxiety joins the emotions guiding Riley through adolescence.",
+    "language": "English",
+    "language_code": "en"
+  },
+  {
+    "title": "Dune: Part Two",
+    "year": "2024",
+    "genre": "sci-Fi",
+    "description": "Paul joins the Fremen and faces a choice between love and destiny.",
+    "language": "English",
+    "language_code": "en"
+  },
+  {
+    "title": "Oppenheimer",
+    "year": "2023",
+    "genre": "drama",
+    "description": "A physicist confronts the consequences of building the atomic bomb.",
+    "language": "English",
+    "language_code": "en"
+  },
+  {
+    "title": "Spider-Man: Across the Spider-Verse",
+    "year": "2023",
+    "genre": "animation",
+    "description": "Miles travels between worlds and challenges the fate written for him.",
+    "language": "English",
+    "language_code": "en"
+  },
+  {
+    "title": "The Batman",
+    "year": "2022",
+    "genre": "crime",
+    "description": "A vigilante follows cryptic clues through a corrupt city.",
+    "language": "English",
+    "language_code": "en"
+  },
+  {
+    "title": "Little Women",
+    "year": "2019",
+    "genre": "drama",
+    "description": "Four sisters pursue art, love and independence.",
+    "language": "English",
+    "language_code": "en"
+  },
+  {
+    "title": "A Quiet Place",
+    "year": "2018",
+    "genre": "horror",
+    "description": "A family must live in silence to survive creatures that hunt by sound.",
+    "language": "English",
+    "language_code": "en"
+  },
+  {
+    "title": "Whiplash",
+    "year": "2014",
+    "genre": "drama",
+    "description": "A jazz drummer struggles with the demands of a relentless teacher.",
+    "language": "English",
+    "language_code": "en"
+  },
+  {
+    "title": "12th Fail",
+    "year": "2023",
+    "genre": "drama",
+    "description": "A student rebuilds his education to pursue the civil services.",
+    "language": "Hindi",
+    "language_code": "hi"
+  },
+  {
+    "title": "Andhadhun",
+    "year": "2018",
+    "genre": "thriller",
+    "description": "A pianist pretending to be blind witnesses a crime.",
+    "language": "Hindi",
+    "language_code": "hi"
+  },
+  {
+    "title": "Jab We Met",
+    "year": "2007",
+    "genre": "romance",
+    "description": "Two strangers meet on a train and change each other's lives.",
+    "language": "Hindi",
+    "language_code": "hi"
+  },
+  {
+    "title": "Aavesham",
+    "year": "2024",
+    "genre": "comedy",
+    "description": "Three students seek help from an unpredictable gangster.",
+    "language": "Malayalam",
+    "language_code": "ml"
+  },
+  {
+    "title": "Premalu",
+    "year": "2024",
+    "genre": "romance",
+    "description": "A young man moves to Hyderabad and falls for an ambitious engineer.",
+    "language": "Malayalam",
+    "language_code": "ml"
+  },
+  {
+    "title": "Kalki 2898 AD",
+    "year": "2024",
+    "genre": "sci-Fi",
+    "description": "A bounty hunter enters a struggle over the future of humanity.",
+    "language": "Telugu",
+    "language_code": "te"
+  },
+  {
+    "title": "Agent Sai Srinivasa Athreya",
+    "year": "2019",
+    "genre": "crime",
+    "description": "A small-town detective follows a trail of unidentified bodies.",
+    "language": "Telugu",
+    "language_code": "te"
   }
 ]

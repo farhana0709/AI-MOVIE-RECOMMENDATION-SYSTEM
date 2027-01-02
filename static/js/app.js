@@ -1555,7 +1555,7 @@
   loadCatalog();
   initRankings();
   initSeries();
-  loadSectionCarousel("/api/cinema/tamil?limit=37", el.tamilGrid);
+  loadSectionCarousel("/api/cinema/tamil?limit=57", el.tamilGrid);
   loadSectionCarousel("/api/cinema/hollywood?limit=18", el.hollywoodGrid);
   loadSectionCarousel("/api/archive?limit=10", el.archiveGrid);
 })();
