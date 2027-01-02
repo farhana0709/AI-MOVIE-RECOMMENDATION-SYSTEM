@@ -1,0 +1,13 @@
+[build]
+  command = "node netlify-site/build.mjs"
+  publish = "dist"
+
+[[redirects]]
+  from = "/api/comments"
+  to = "https://cinemind-vqhs.onrender.com/api/comments"
+  status = 200
+
+[[redirects]]
+  from = "/api/watch/:id"
+  to = "https://cinemind-vqhs.onrender.com/api/watch/:id"
+  status = 200
